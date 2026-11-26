@@ -6,7 +6,7 @@
 <title>Cerh-Taʿdîl · Kaynak Kontrolü</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self' https://api.github.com https://generativelanguage.googleapis.com; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="generator" content="cerh-tadil/build.py CTX 2.0.0">
-<meta name="cerh-motor" content="134f8c8195d4dd26">
+<meta name="cerh-motor" content="46883db01b25897e">
 <style>
 /* =========================================================
    Cerh-Ta‘dîl · Kaynak Kontrolü — arayüz stilleri
@@ -5428,7 +5428,7 @@ function renderSourceTab(n) {
     if (UI.onlyHits && sec === 'all' && !sts.some(eCounts)) continue;
     const byK = {}; for (const s of sts.filter(eCounts)) byK[eKind(s)] = (byK[eKind(s)] || 0) + 1;
     out += '<article class="blk' + (selBlock === b.id ? ' active' : '') + '" id="blk-' + b.id + '" data-block="' + b.id + '">' +
-      '<header class="blk-head"><span class="bno">BLOK ' + b.block_order + '</span><span class="bwork">' + esc(srcShort(b)) + '</span>' +
+      '<header class="blk-head"><span class="bno">BLOK ' + b.block_order + '</span><span class="bwork">' + esc(srcShort(b)) + '</span>' + rumuzEtiket(b) +
       '<span class="bauthor">' + esc(authorTr(b)) + '</span><span class="bloc">' + esc(b.effective.source_locator || '') + ' · s. ' + b.effective.page + (b.effective.page_end !== b.effective.page ? '–' + b.effective.page_end : '') + '</span>' +
       '<span class="bcounts">' + (REV.txt && REV.txt[b.id] ? '<span class="tag" title="Metin düzeltildi · ' + esc((REV.txt[b.id].by_name || REV.txt[b.id].by || '')) + '">✎ düzeltilmiş metin</span>' : '') + Object.keys(byK).sort((x, y) => KSTACK.indexOf(x) - KSTACK.indexOf(y)).map(k => kindTag(k, KNAME[k] + ' ' + byK[k])).join('') + (V ? kodlar(['SC'].concat(hhOf.has(b.id) ? ['HH'] : [])) : '') + (hhOf.has(b.id) ? '<button class="btn ghost sm" data-dist="' + hhOf.get(b.id) + '" title="Aynı tercemenin HH’deki metni (site içinde)">HH metni</button>' : '') + metinBlokRozet(b, MK.get(b.id)) + cevBtn(b.id) + yzBtn(b.id) + '<button class="btn ghost sm" data-blockinfo="' + b.id + '" title="Blok künyesi, metin düzeltme ve geçmiş">ⓘ</button></span></header>' +
       '<div class="btext" data-text="' + b.id + '">' + renderText(b._text, sts, { markers: b._markers, notes: b._notes, old: UI.showOld ? b.evaluations : [], refStart: b._refStart, hl: S.hl && S.hl.block === b.id ? S.hl : null }) + '</div>' + (cevAcik(b.id) ? cevPanel(String(b.id), b._text) : '') + (YZ.open.has(String(b.id)) ? yzPanel(b) : '') +
@@ -6077,6 +6077,21 @@ function hkOzet(n, key, B) {
     '<p class="hint">Özet, seçilen kümenin kişilerinden hesaplanır. <b>Tümü</b>: HH, el-Câmi‘ (kalıplar ve senetler), Tehzîb ve başka bir kümede de bulunan CK kişileri birleştirilerek her kişi bir kez sayılır; yalnız Cevâmi‘u’l-Kelim’de bulunan kişiler özete girmez, aşağıdaki listelerde görünür. Aynı kişi HH’deki tam adı, künyesi, şöhreti, lakabı ya da nisbesiyle tanınır (ör. yalnız «أبو عوانة» ya da «ابن عيينة» yazılmış hoca); birden çok aday kalırsa birleştirilmez. Bilgi önceliği: HH › Tehzîb › el-Câmi‘ › CK. Yer, ikamet ya da nisbeden çıkarılır; hoca–talebe kaydı tek başına doğrudan semâı ispat etmez.</p>';
 }
 // Râvinin vefat yılı: girilen değer, yoksa metinden (yaklaşıksa en erken yıl), yoksa HH kaydından
+// Zehebî/Mizzî rumuzları (künyeden ayrılan source_rumuz; ctparse 26.11.2026). Kaynak: Mîzân mukaddimesi («…فالرمز (ع) وإن اتفق
+// عليه أرباب السنن الأربعة فالرمز (عو)») ve Tezhîbü't-Tehzîb mukaddimesindeki rumuz listesi. Rumuz bir kişi değil, râvinin hadisinin geçtiği eserdir.
+const RUMUZ_TR = { 'ع': 'Kütüb-i sitte (altısı)', 'عه': 'dört Sünen (Ebû Dâvûd, Tirmizî, Nesâî, İbn Mâce)', 'عو': 'dört Sünen (Ebû Dâvûd, Tirmizî, Nesâî, İbn Mâce)', '٤': 'dört Sünen', '4': 'dört Sünen',
+  'خ': 'Buhârî, Sahîh', 'م': 'Müslim, Sahîh', 'د': 'Ebû Dâvûd, Sünen', 'ت': 'Tirmizî, Câmi‘', 'س': 'Nesâî, Sünen', 'ق': 'İbn Mâce, Sünen',
+  'خت': 'Buhârî, Sahîh (ta‘lîk)', 'بخ': 'Buhârî, el-Edebü’l-müfred', 'عخ': 'Buhârî, Halku ef‘âli’l-‘ibâd', 'ز': 'Buhârî, el-Kırâe halfe’l-imâm', 'ي': 'Buhârî, Ref‘u’l-yedeyn',
+  'مق': 'Müslim, Sahîh mukaddimesi', 'مد': 'Ebû Dâvûd, el-Merâsîl', 'قد': 'Ebû Dâvûd, el-Kader', 'خد': 'Ebû Dâvûd, en-Nâsih ve’l-mensûh', 'ف': 'Ebû Dâvûd, et-Teferrüd',
+  'صد': 'Ebû Dâvûd, Fezâilü’l-Ensâr', 'ل': 'Ebû Dâvûd, el-Mesâil', 'كد': 'Ebû Dâvûd, Müsnedü Mâlik', 'تم': 'Tirmizî, eş-Şemâil', 'سي': 'Nesâî, ‘Amelü’l-yevm ve’l-leyle',
+  'ص': 'Nesâî, Hasâisü Alî', 'عس': 'Nesâî, Müsnedü Alî', 'كن': 'Nesâî, Müsnedü Mâlik', 'فق': 'İbn Mâce, et-Tefsîr' };
+function rumuzAcikla(r) {
+  return String(r || '').split(/\s+/).filter(Boolean).map(t => RUMUZ_TR[t] ? t + ': ' + RUMUZ_TR[t] : /^[خمدتسقع]{2,3}$/.test(t) ? [...t].map(c => c + ': ' + RUMUZ_TR[c]).join('; ') : t + ': ?').join(' · ');
+}
+function rumuzEtiket(b) {
+  const r = b && b.effective && b.effective.source_rumuz; if (!r) return '';
+  return '<span class="tag brumuz" title="' + esc('Zehebî rumuzu (kişi değil, eser): ' + rumuzAcikla(r)) + '">rumuz <span class="ar">' + esc(r) + '</span></span>';
+}
 function raviVefatYili(n) {
   const o = idnOf(n.id).f.vefat; if (o) return CTK.yearOf(o.v) || null;
   const y = kimOf(n).vefat.find(x => x.year && !x.noCentury); if (y) return y.approx ? y.from : y.year;
@@ -11491,6 +11506,25 @@ const RAPOR = (() => {
           t.reasons.push(why);
         }
       }
+      // «وروى الحاكم عن الدارقطني (أنه) ضعيف», «ونقل ابن الجوزي عن ابن عدي أنه متهم»: aynı cümlede nakil fiili + özne + «عن» + münekkit
+      // ve hemen ardından hüküm → söz «عن»dan sonra adı geçen münekkidindir; eser müellifi ya da fiilin öznesi nakleder
+      // (26.11.2026; Bedel b. el-Muhabber, Mîzân 1/285). Senet («روى عن فلان، عن فلان») bu kurala girmez: fiil ile «عن» arasında
+      // özne bulunmalı, ikinci bir «عن» bulunmamalı; arkadan atıf ve soru–cevap okumaları değişmez.
+      if (!['sonra-atıf', 'soru-cevap', 'sorulan'].includes(res.basis)) {
+        const bas = Math.max(0, c.start - 140), seg0 = n.slice(bas, c.start), cut = Math.max(seg0.lastIndexOf('.'), seg0.lastIndexOf('\n'), seg0.lastIndexOf('؛'));
+        const sb = cut >= 0 ? bas + cut + 1 : bas, seg = n.slice(sb, c.start);
+        const m = /(?:^|\s)(?:و|ف|ثم\s+)?(?:روي|حكي|نقل|ذكر)\s+(?!عن\s)([^\s:،,]+(?:\s+[^\s:]+){0,5}?)[\s،,]+عن\s+/.exec(seg);
+        const r = m && !/(?:^|\s)عن\s/.test(m[1]) ? parseNames(n, sb + m.index + m[0].length, conv, 1) : null;
+        const a = r && r.names.length === 1 && r.names[0].canon && !(CR[r.names[0].canon] && CR[r.names[0].canon].group) &&
+          /^\s*[:،,]?\s*(?:(?:ان|انه)\s+(?:قال\s*:?\s*)?)?$/.test(n.slice(r.end, c.start)) ? r.names[0] : null;
+        // Rivayet içeriği hüküm naklı değildir: «وقد روى عبيس عن يحيى بهذا الإسناد أحاديث مناكير», «ذكر بعض ما روى رواد عن الثوري مما أنكرت عليه»
+        const icerik = /^(?:ب?هذا|ب?هذه|حديث|احاديث|اشياء|مما|ما\s|نسخه|عجايب|غرايب|مناكير|اباطيل|بواطيل)/.test(n.slice(c.start, c.end).trim()) || /(?:^|\s)(?:ما|مما|بعض ما)\s+(?:روي|حكي|نقل|ذكر)\s+[^\s]+\s*$/.test(n.slice(Math.max(sb, (m ? sb + m.index : sb) - 12), sb + (m ? m.index : 0) + (m ? m[0].length : 0)).replace(/\s+عن\s+$/, ''));
+        if (a && !icerik && !(res.critics.length === 1 && res.critics[0].canon === a.canon)) {
+          res.critics = [a]; res.basis = 'nakil';
+          t.flags = t.flags.filter(f => f !== 'atifsiz' && f !== 'söz-sahibi-belirsiz' && f !== 'fiil-oznesi' && !/^anon:/.test(f)); t.flags.push('nakil-an');
+          t.reasons.push('«روى/حكى/نقل فلان عن ' + (a.written || a.canon) + ' (أنه) …»: söz «عن»dan sonra adı geçen münekkidindir; eser müellifi nakleder.');
+        }
+      }
       // İç çapraz denetim (13.11.2026): el-Kâmil’de «وأرجو أنه لا بأس به», «فإني أرجو أنه …» tercüme sonundaki müellif değerlendirmesidir
       // (İbn Adî’nin üslûbu); önceki haberin söz sahibine ya da belirsize yazılmaz. «قال: أرجو …» (cevap) bu kurala girmez.
       if (defaultCanon === 'ابن عدي' && !(res.critics.length === 1 && res.critics[0].canon === 'ابن عدي')) {
@@ -11865,6 +11899,8 @@ const RAPOR = (() => {
   const VERSION = '1.1.0';
 
   // Eser → müellif (1. cilt mukaddimesindeki eser listesiyle doğrulanmış kayıtlar)
+  // Zehebî ve Mizzî rumuzları (Mîzân mukaddimesi: «فإن اجتمعوا على إخراج رجل فالرمز (ع) وإن اتفق عليه أرباب السنن الأربعة فالرمز (عو)»)
+  const RUMUZ = new Set(['ع', 'عه', 'عو', '٤', '4', 'خ', 'م', 'د', 'ت', 'س', 'ق', 'خت', 'بخ', 'عخ', 'ز', 'ي', 'مق', 'مد', 'قد', 'خد', 'ف', 'صد', 'ل', 'كد', 'تم', 'سي', 'ص', 'عس', 'كن', 'فق', 'دق', 'مت', 'خم']);
   const AUTHORS = {
     'المجروحين لابن حبان': 'ابن حبان', 'الضعفاء والمتروكين لابن الجوزي': 'ابن الجوزي', 'ديوان الضعفاء': 'الذهبي',
     'ذيل ديوان الضعفاء': 'الذهبي', 'المغني في الضعفاء': 'الذهبي', 'ميزان الاعتدال': 'الذهبي',
@@ -12011,11 +12047,17 @@ const RAPOR = (() => {
     const tail = text.slice(i);
     const m = /^\[([\s\S]*)\](\.?)/.exec(tail.replace(/[\s‌ ]+$/, ''));
     if (!m) return null;
-    const inner = m[1]; const ref = { reference_text: '[' + inner + ']' + m[2], start: i, source_name: '', source_locator: '', source_volume: null, source_page: null, malformed: false };
+    let inner = m[1]; const ref = { reference_text: '[' + inner + ']' + m[2], start: i, source_name: '', source_locator: '', source_volume: null, source_page: null, malformed: false, source_rumuz: '' };
+    // «[المغني في الضعفاء (خ عه (1/ 154)]،)]»: künyenin sonunda kalan «]،)» dizgi artığı (26.11.2026)
+    if (/\]\s*[،,]?\s*\)\s*$/.test(inner) && !/\[/.test(inner)) { inner = inner.replace(/\]\s*[،,]?\s*\)\s*$/, ''); ref.malformed = true; }
     let x = /^([\s\S]*?)\)\]\s*(ترجمة رقم|ترجمه رقم)\s*(\([^()]*\))\s*$/.exec(inner);
     if (x) { ref.source_name = clean(x[1]).replace(/\s+/g, ' '); ref.source_locator = x[3]; ref.malformed = true; }
     else if ((x = /^([\s\S]*?)\s*(\([^()]*\))\s*$/.exec(inner))) { ref.source_name = clean(x[1]).replace(/\s+/g, ' '); ref.source_locator = x[2]; }
     else ref.source_name = clean(inner);
+    // el-Mugnî künyesindeki Zehebî rumuzu («المغني في الضعفاء (م عه (1/ 260)»): eser adına karışmaz, ayrı alana alınır (26.11.2026).
+    // ع: kütüb-i sitte; عه / عو / ٤: dört Sünen; خ م د ت س ق: Buhârî, Müslim, Ebû Dâvûd, Tirmizî, Nesâî, İbn Mâce; öteki harfler yan eserler.
+    { const r = /^(.*?)\s*\(\s*([\u0621-\u064A٤4]{1,3}(?:\s+[\u0621-\u064A٤4]{1,3})*)\s*$/.exec(ref.source_name);
+      if (r && r[1] && r[2].split(/\s+/).every(t => RUMUZ.has(t) || /^[خمدتسقع]{2,3}$/.test(t))) { ref.source_name = r[1].trim(); ref.source_rumuz = r[2].trim(); } }
     const loc = digits(ref.source_locator);
     let y;
     if ((y = /\((\d+)\s*\/\s*(\d+)\)/.exec(loc))) { ref.source_volume = Number(y[1]); ref.source_page = Number(y[2]); }
@@ -12053,7 +12095,7 @@ const RAPOR = (() => {
         const s0 = en.start + b0, s1 = en.start + b1;
         const eff = {
           source_name: ref.source_name, source_author: AUTHORS[ref.source_name] || '', source_narrator_name: title,
-          source_volume: ref.source_volume, source_page: ref.source_page, source_locator: ref.source_locator, reference_text: ref.reference_text,
+          source_volume: ref.source_volume, source_page: ref.source_page, source_locator: ref.source_locator, reference_text: ref.reference_text, source_rumuz: ref.source_rumuz || '',
           volume: vol, page: pageAt(sc.pages, s0), page_end: pageAt(sc.pages, s1 - 1), locality: ''
         };
         const note = ref.malformed ? 'Bozuk parantez dizilimi aynen korundu.' : (!ref.reference_text ? 'Kaynak künyesi bulunamadı.' : '');
@@ -12234,9 +12276,12 @@ const RAPOR = (() => {
   function hijri(phrase) {
     const d = /(\d{2,4}|[٠-٩]{2,4})/.exec(phrase);
     if (d) return { year: +d[1].replace(/[٠-٩]/g, c => c.charCodeAt(0) - 0x660), approx: false };
-    let t = nz(phrase).replace(/مئه|مائه|ميه/g, 'مئه').replace(/مئتين|مائتين|ميتين|المئتين|الميتين|المائتين/g, 'مئتين').replace(/(ثلاث|اربع|خمس|ست|سبع|ثمان|تسع)مئه/g, '$1 مئه');
-    const w = t.split(/\s+/).map(x => x.replace(/^و(?=.)/, '')).filter(Boolean);
-    let total = 0, approx = false, lo = 0, hi = 0, any = false, pend = 0, alt = 0, hund = false;
+    let t = nz(phrase).replace(/مئه|مائه|ميه/g, 'مئه').replace(/مئتين|مائتين|ميتين|المئتين|الميتين|المائتين/g, 'مئتين').replace(/ثلث(?=\s?مئه)/g, 'ثلاث').replace(/(ثلاث|اربع|خمس|ست|سبع|ثمان|تسع)مئه/g, '$1 مئه')
+      .replace(/(^|\s)(و?)ال(?=مئه|(?:ثلاث|اربع|خمس|ست|سبع|ثمان|تسع)\s?مئه)/g, '$1$2');   // «والثلاثمائة», «ثلثمائة», «والمائة»
+    // «و» ile ayrı yazılan yüzler, birler hanesi boşsa ayrı sayıdır: «أربعين وثمان ومائة» = 148, «خمس ومئتين» = 205;
+    // bitişik «ثلاث مئه» ve birler hanesi dolu «ثلاث وثمانين وأربع ومئة» (= 483) çarpandır (26.11.2026)
+    const raw = t.split(/\s+/).filter(Boolean), w = raw.map(x => x.replace(/^و(?=.)/, ''));
+    let total = 0, approx = false, lo = 0, hi = 0, any = false, pend = 0, alt = 0, hund = false, defT = false;
     for (let i = 0; i < w.length; i++) {
       const x = w[i];
       if (x === 'بضع' || x === 'نيف' || x === 'بضعا' || x === 'نيفا') { approx = true; lo += 3; hi += 9; any = true; continue; }
@@ -12244,8 +12289,9 @@ const RAPOR = (() => {
       if (x === 'او' && i + 1 < w.length && (w[i + 1].replace(/^و/, '') in UNITS)) { alt = UNITS[w[i + 1].replace(/^و/, '')] - pend; i++; continue; }
       if (x in UNITS) { if (pend) total += pend; pend = UNITS[x]; any = true; continue; }
       if (x in TENS) { total += TENS[x] + pend; pend = 0; any = true; continue; }
-      if (x === 'مئه') { total += (pend || 1) * 100; pend = 0; any = true; hund = true; continue; }
-      if (x === 'مئتين') { total += 200; pend = 0; any = true; hund = true; continue; }
+      if (/^ال/.test(x) && x.slice(2) in TENS) { total += TENS[x.slice(2)] + pend; pend = 0; any = true; defT = true; continue; }   // «بعد العشرين وثلاث مئة» = 320
+      if (x === 'مئه') { total += pend && /^و/.test(raw[i]) && total % 10 === 0 && !defT ? pend + 100 : (pend || 1) * 100; pend = 0; any = true; hund = true; continue; }
+      if (x === 'مئتين') { total += pend + 200; pend = 0; any = true; hund = true; continue; }
       if (any) break;
     }
     total += pend;
