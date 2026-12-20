@@ -2307,7 +2307,7 @@ const S = { scope: 'all', railVol: 'all', view: 'desk', nid: null, tab: 'kimlik'
 const VIEWS = ['home', 'desk', 'packages', 'critics', 'conflicts', 'lex', 'report', 'analyze', 'method', 'settings'];
 // Sekme sırası: râvi açılınca önce kim olduğu (Kimlik), sonra hocaları ve talebeleri, hükümler, sentez (ekip isteği)
 // “rihle” anahtarı eski adresler için korunur, sekmenin adı Mekân’dır (yer ve rıhle bilgileri birlikte); “sayfa”: el-Câmi‘in basılı sayfası (Şâdî b. Muhammed Âl-i Nu‘mân, el-Câmi‘ li-kütübi’d-du‘afâ); “uyari”: ayrıştırma uyarıları
-const TABS = [['kimlik', 'Kimlik'], ['hoca', 'Hocaları'], ['talebe', 'Talebeleri'], ['hukum', 'Hükümler'], ['sentez', 'Sentez'], ['kaynak', 'Kaynak metin'], ['rihle', 'Mekân'], ['sayfa', 'Şâdî · el-Câmi‘'], ['uyari', 'Uyarılar'], ['onay', 'Onay'], ['notlar', 'Notlar'], ['ag', 'Senet ağı']];   // Senet ağı sonda: rakam kısayolları ve ekibin sekme sırası değişmesin
+const TABS = [['kimlik', 'Kimlik'], ['hoca', 'Hocaları'], ['talebe', 'Talebeleri'], ['hukum', 'Hükümler'], ['sentez', 'Sentez'], ['kaynak', 'Kaynak metin'], ['rihle', 'Mekân'], ['sayfa', 'Şâdî · el-Câmi‘'], ['uyari', 'Uyarılar'], ['onay', 'Onay'], ['notlar', 'Notlar'], ['ag', 'Senet ağı'], ['ckr', 'Cevâmi‘ rivayetleri']];   // Senet ağı sonda: rakam kısayolları ve ekibin sekme sırası değişmesin
 
 /* ---------- Eser, ciltler ve dilimler ----------
    Kullanıcı bütün eseri tek sürekli râvi listesi olarak görür (IDX). İç düzende veri cilt başına ardışık 50’şer
@@ -3611,7 +3611,7 @@ function mervPanel(n, V) {
       (m ? (m[1] || m[2] ? '<div class="small muted ar">' + esc([m[1], m[2]].filter(Boolean).join(' · ')) + '</div>' : '') + '<div class="ar mrv-metin">' + esc(m[0]) + '</div>' : '<div class="hint">Metin yükleniyor…</div>') + '</li>'; };
   const kim = yon === 'talebe' ? 'talebesi' : 'hocası';
   return '<div id="mrv-panel" class="card mrv-panel"><div class="mrv-bas"><h3 class="panel-title" style="margin:0">Rivayetleri ' + kodlar(['HH']) + ' <span class="muted">' + R.length + ' rivayet' + (R.length !== D.r.length ? ' (toplam ' + D.r.length + ')' : '') + '</span></h3>' +
-    '<span><button class="btn ghost sm" data-mrvmd title="Süzgeçteki bütün rivayetleri metinleriyle Markdown dosyası olarak indir">⇩ Markdown</button> <button class="btn ghost sm" data-mrvkapat title="Paneli kapat">✕</button></span></div>' +
+    '<span><label class="small" title="Markdown’a Cevâmi‘u’l-Kelim rivayetlerini ayrı bir başlık altında ekler (Cevâmi‘ rivayetleri sekmesindeki süzgeçle)"><input type="checkbox" data-mrvck' + (S.mrvCk ? ' checked' : '') + '> CK rivayetlerini de ekle</label> <button class="btn ghost sm" data-mrvmd title="Süzgeçteki bütün rivayetleri metinleriyle Markdown dosyası olarak indir">⇩ Markdown</button> <button class="btn ghost sm" data-mrvkapat title="Paneli kapat">✕</button></span></div>' +
     '<div class="mrv-sec">' + sec('Kitap', 'kitap') + (yon === 'talebe' ? sec('Talebe', 'talebe') + sec('Talebenin şehri', 'tyer') : sec('Hoca', 'hoca') + sec('Hocanın şehri', 'hyer')) + '</div>' +
     (D0.length !== D.r.length ? '<p class="small hkf-tsay" style="margin:4px 0">' + (yon === 'talebe' ? 'Talebe' : 'Hoca') + ' süzgeci açık: ' + kim + ' süzgece uyan ' + D0.length + ' rivayet (toplam ' + D.r.length + ').</p>' : '') +
     '<ol class="mrv-liste">' + goster.map(satir).join('') + '</ol>' +
@@ -3644,9 +3644,117 @@ async function mervMarkdown() {
     L.push('## ' + (i + 1) + '. ' + k.ad + (k.muellif ? ' (' + k.muellif + ')' : '') + ' · no ' + (r[2] || '—') + (r[3] != null ? ' · c. ' + r[3] + (r[4] != null ? ', s. ' + r[4] : '') : ''), '',
       '- Hocası: ' + kyer(r[5]) + (r[6] ? ' · talebesi: ' + kyer(r[6]) : ''), ...(m[1] || m[2] ? ['- ' + [m[1], m[2]].filter(Boolean).join(' · ')] : []), '', '> ' + String(m[0] || '(metin alınamadı)').replace(/\s*\n\s*/g, ' '), ''); });
   L.push(...await kunyeMd(R.map(r => r[1])));
+  if (S.mrvCk) {   // «CK rivayetlerini de ekle»: ayrı başlık altında, CK sekmesindeki süzgeçle (HH rivayetlerine karışmaz)
+    await ckrDizin(); const ck = ckrId(n), x = ck != null ? await ckrMdSatirlar(ck, S.ckr, true) : null;
+    L.push('', '---', '', ...(x ? x.L : ['## Cevâmi‘u’l-Kelim rivayetleri (CK)', '', '_Bu râvinin CK eşleşmesi yok ya da belirsiz._', '']));
+  }
   const ek = { kitap: '-k', hoca: '-h', hyer: '-hy-', talebe: '-t', tyer: '-ty-' };
   const dosya = 'rivayetler-HH' + st.hh + MRV_SUZ.filter(k => st[k]).map(k => ek[k] + mervDosyaAdi(st[k])).join('') + '.md';
   download(dosya, L.join('\n'), 'text/markdown;charset=utf-8'); logAct('dışa-aktarım', dosya, {});
+}
+// ----- Cevâmi‘u’l-Kelim rivayetleri (tools/ck-merviyyat-hazirla.py → kaynak/dis/ck/merv; 20.12.2026) -----
+// Ayrı sekme: HH rivayetleriyle karışmaz (kullanıcı kararı). Dosyalar gzip’lidir: bayt olarak iner, git özetiyle doğrulanır,
+// DecompressionStream ile açılır ve tarayıcıda saklanır. Râvi: el-Câmi‘ eşleşmesi (dizin.cami) ya da HH eşleşmesi (dizin.hh).
+const CKR_DIZIN = 'kaynak/dis/ck/merv/dizin.json';
+const CKR = { dizin: null, at: 0, err: '', busy: {}, r: {}, b: {} };
+async function ckrDizin() {
+  const c = ortakCfg(); if (!c || !AUTH.me()) return null;
+  if (CKR.dizin && Date.now() - CKR.at < 600000) return CKR.dizin;
+  CKR.at = Date.now();
+  try { const gh = ORT.client(c), m = await gh.meta(CKR_DIZIN); if (!m || !m.sha) { CKR.dizin = null; return null; } if (!CKR.dizin || CKR.dizin._sha !== m.sha) { const d = JSON.parse(await gh.blob(m.sha)); d._sha = m.sha; CKR.dizin = d; } CKR.err = ''; }
+  catch (e) { CKR.err = e.message || String(e); }
+  return CKR.dizin;
+}
+async function gitShaBayt(u) {
+  const bas = new TextEncoder().encode('blob ' + u.length + '\0'), t = new Uint8Array(bas.length + u.length); t.set(bas); t.set(u, bas.length);
+  return [...new Uint8Array(await crypto.subtle.digest('SHA-1', t))].map(x => x.toString(16).padStart(2, '0')).join('');
+}
+function ckrBlob(tur, sha) {
+  if (CKR[tur][sha]) return Promise.resolve(CKR[tur][sha]);
+  const k = 'ckr:' + tur + ':' + sha; if (CKR.busy[k]) return CKR.busy[k];
+  CKR.busy[k] = (async () => {
+    let r = null; try { r = await IDB.get('harf', k); } catch (e) { }
+    if (!r || !r.data) {
+      const c = ortakCfg(); if (!c) throw Error('ortak kayıt bağlı değil');
+      const u = new Uint8Array(await ORT.client(c).blobBin(sha));
+      if (await gitShaBayt(u) !== sha) throw Error('dosya dizindeki özetle tutmuyor');
+      const t = await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+      r = { id: k, data: JSON.parse(t) }; try { await IDB.put('harf', r); } catch (e) { }
+    }
+    CKR[tur][sha] = r.data; return r.data;
+  })().catch(e => { CKR.err = e.message || String(e); return null; }).finally(() => { CKR.busy[k] = null; });
+  return CKR.busy[k];
+}
+// Râvinin CK numarası (belirsiz ve çelişen kayıtlar dizinde yoktur)
+function ckrId(n) {
+  const d = CKR.dizin; if (!d || !n) return null;
+  const c = d.cami[disCilt(n) + '-' + n.source_sequence]; if (c != null) return c;
+  const h = mervHH(n, disVeri(n)); return h != null && d.hh[h] != null ? d.hh[h] : null;
+}
+const ckrVeri = ck => { const d = CKR.dizin, sha = d && d.ravi[ck]; return sha ? CKR.r[sha] || null : null; };
+const ckrYukle = ck => { const d = CKR.dizin, sha = d && d.ravi[ck]; return sha ? ckrBlob('r', sha) : Promise.resolve(null); };
+function ckrMetin(hid) { const d = CKR.dizin, b = d && d.hadis[Math.floor(hid / d.paket)], P = b && CKR.b[b]; return P ? P[hid] || null : null; }
+function ckrPaketleri(ids) { const d = CKR.dizin; if (!d) return Promise.resolve(); return Promise.all([...new Set(ids.map(h => d.hadis[Math.floor(h / d.paket)]).filter(Boolean))].map(sha => ckrBlob('b', sha))); }
+const ckrKitap = id => { const k = CKR.dizin && CKR.dizin.kitaplar[id]; return k ? { ad: k[0], muellif: k[1], vefat: k[2] } : { ad: 'CK kitap ' + id, muellif: '', vefat: '' }; };
+const ckrKisiAd = (D, id) => +id ? ((D.kisi[id] || [])[1] || (D.kisi[id] || [])[0] || 'CK #' + id) : null;
+// Süzgeç: S.ckr = { ck, kitap, hoca, talebe, n }; satır r = [hid, kitap, no, hoca, talebe, küme]
+const CKR_SUZ = ['kitap', 'hoca', 'talebe'];
+const CKR_ALAN = { kitap: r => String(r[1]), hoca: r => String(r[3] || 0), talebe: r => String(r[4] || 0) };
+const ckrSuz = (L, st, haric) => { const K = CKR_SUZ.filter(k => k !== haric && st && st[k]); return K.length ? L.filter(r => K.every(k => CKR_ALAN[k](r) === String(st[k]))) : L; };
+function ckrEtiket(D, k, v) {
+  if (k === 'kitap') return ckrKitap(v).ad;
+  if (k === 'hoca') return ckrKisiAd(D, v) || '— (zincirde hoca halkası yok)';
+  return ckrKisiAd(D, v) || 'eserin müellifi (doğrudan)';
+}
+const ckrTekrarsiz = L => new Set(L.map(r => r[5] ? 'k' + r[5] : 'h' + r[0])).size;
+function renderCkrTab(n) {
+  const bas = '<div class="toolbar-inline"><h3 class="panel-title" style="margin:0">Cevâmi‘u’l-Kelim rivayetleri ' + kodlar(['CK']) + ' <span class="muted">HH rivayetlerinden ayrı</span></h3><span class="grow"></span></div>';
+  if (!CKR.dizin) { ckrDizin().then(() => { if (S.tab === 'ckr' && NBYID[S.nid] === n) renderCenter(); }); return '<div class="pane">' + bas + '<div class="hint">' + (CKR.err ? 'CK rivayet dizini alınamadı: ' + esc(CKR.err) : ortakCfg() ? 'Yükleniyor…' : 'CK rivayetleri ortak kayıttan iner; giriş yapın ve ortak kaydı bağlayın.') + '</div></div>'; }
+  const ck = ckrId(n);
+  if (ck == null) return '<div class="pane">' + bas + '<div class="hint">Bu râvinin Cevâmi‘u’l-Kelim eşleşmesi yok ya da belirsiz (okunana kadar gösterilmez).</div></div>';
+  if (!S.ckr || S.ckr.ck !== ck) S.ckr = { ck, kitap: '', hoca: '', talebe: '', n: 50 };
+  return '<div class="pane">' + bas + ckrPanel() + '</div>';
+}
+function ckrPanel() {
+  const st = S.ckr, D = st && ckrVeri(st.ck);
+  if (!D) { ckrYukle(st.ck).then(() => ckrYenile()); return '<div id="ckr-panel" class="card"><div class="hint">' + (CKR.err ? 'Rivayetler alınamadı: ' + esc(CKR.err) : 'Rivayetler yükleniyor…') + '</div></div>'; }
+  const R = ckrSuz(D.r, st), me = D.kisi[st.ck] || [];
+  const say = k => { const m = new Map(); for (const r of ckrSuz(D.r, st, k)) { const v = CKR_ALAN[k](r); m.set(v, (m.get(v) || 0) + 1); } return [...m.entries()].sort((a, b) => b[1] - a[1]); };
+  const sec = (ad, k) => '<label class="cf"><span>' + ad + '</span><select class="field sm" data-ckrsec="' + k + '"><option value="">Tümü</option>' + say(k).map(([v, c]) => '<option value="' + esc(v) + '"' + (String(st[k]) === v ? ' selected' : '') + '>' + esc(ckrEtiket(D, k, v)) + ' (' + c + ')</option>').join('') + '</select></label>';
+  const goster = R.slice(0, st.n || 50), eksik = goster.filter(r => !ckrMetin(r[0])).map(r => r[0]);
+  if (eksik.length) ckrPaketleri(eksik).then(() => ckrYenile());
+  const satir = r => { const k = ckrKitap(r[1]), m = ckrMetin(r[0]);
+    return '<li class="mrv-li"><div class="small"><b class="ar">' + esc(k.ad) + '</b>' + (k.muellif ? ' <span class="muted ar">(' + esc(k.muellif) + ')</span>' : '') + ' · no ' + esc(r[2]) +
+      ' · hocası: <span class="ar">' + esc(ckrEtiket(D, 'hoca', r[3])) + '</span> · talebesi: <span class="ar">' + esc(ckrEtiket(D, 'talebe', r[4])) + '</span></div>' +
+      (m != null ? '<div class="ar mrv-metin">' + esc(m) + '</div>' : '<div class="hint">Metin yükleniyor…</div>') + '</li>'; };
+  return '<div id="ckr-panel" class="card mrv-panel"><div class="mrv-bas"><h3 class="panel-title" style="margin:0"><span class="ar">' + esc(me[1] || me[0] || '') + '</span> <span class="muted">CK #' + st.ck + ' · ' + sayiTr(R.length) + ' rivayet · ' + sayiTr(ckrTekrarsiz(R)) + ' tekrarsız' + (R.length !== D.r.length ? ' (toplam ' + sayiTr(D.r.length) + ')' : '') + '</span></h3>' +
+    '<span><button class="btn ghost sm" data-ckrmd title="Süzgeçteki bütün CK rivayetlerini metinleriyle Markdown dosyası olarak indir">⇩ Markdown</button></span></div>' +
+    '<div class="mrv-sec">' + sec('Kitap', 'kitap') + sec('Hoca', 'hoca') + sec('Talebe', 'talebe') + '</div>' +
+    '<ol class="mrv-liste">' + goster.map(satir).join('') + '</ol>' +
+    (R.length > goster.length ? '<button class="btn ghost sm" data-ckrdaha>' + Math.min(50, R.length - goster.length) + ' rivayet daha göster (' + (R.length - goster.length) + ' kaldı)</button>' : '') +
+    '<p class="hint">Kaynak: Cevâmi‘u’l-Kelim 4.5 (Offok / İslâmweb). Hoca: zincirde râvinin arkasındaki halka; talebe: önündeki halka (ilk halkaysa eserin müellifi). Tekrarsız: tahrîc kümesi sayısı. Metin isnadıyla birliktedir. Bu rivayetler HH rivayetlerine ve sayılarına katılmaz.</p></div>';
+}
+function ckrYenile() { const el = $('ckr-panel'); if (!el || S.tab !== 'ckr') return; const t = document.createElement('div'); t.innerHTML = ckrPanel(); el.replaceWith(t.firstElementChild); }
+// CK rivayetleri Markdown satırları (sekmedeki süzgeçle); HH Markdown’ına eklenirken başlık düzeyi bir iner
+async function ckrMdSatirlar(ck, st, alt) {
+  await ckrDizin(); const D = ckrVeri(ck) || await ckrYukle(ck); if (!D) return null;
+  const R = ckrSuz(D.r, st && st.ck === ck ? st : null), me = D.kisi[ck] || [];
+  await ckrPaketleri(R.map(r => r[0]));
+  const h1 = alt ? '##' : '#', h2 = alt ? '###' : '##';
+  const suz = CKR_SUZ.filter(k => st && st.ck === ck && st[k]).map(k => ({ kitap: 'kitap', hoca: 'hoca', talebe: 'talebe' })[k] + ': ' + ckrEtiket(D, k, String(st[k])));
+  const L = [h1 + ' Cevâmi‘u’l-Kelim rivayetleri (CK)', '', '- CK râvisi: ' + (me[1] || me[0] || '') + ' (CK #' + ck + ')', '- Süzgeç: ' + (suz.length ? suz.join(' · ') : 'yok (bütün rivayetler)'),
+    '- Rivayet: ' + R.length + ' · tekrarsız ' + ckrTekrarsiz(R) + (R.length !== D.r.length ? ' (toplam ' + D.r.length + ')' : ''), '- Kaynak: Cevâmi‘u’l-Kelim 4.5 (Offok / İslâmweb); HH rivayetlerinden ayrıdır, sayılarına katılmaz', ''];
+  R.forEach((r, i) => { const k = ckrKitap(r[1]), m = ckrMetin(r[0]);
+    L.push(h2 + ' ' + (i + 1) + '. ' + k.ad + (k.muellif ? ' (' + k.muellif + ')' : '') + ' · no ' + r[2], '', '- Hocası: ' + ckrEtiket(D, 'hoca', r[3]) + ' · talebesi: ' + ckrEtiket(D, 'talebe', r[4]), '', '> ' + String(m || '(metin alınamadı)').replace(/\s*\n\s*/g, ' '), ''); });
+  return { L, R, D };
+}
+async function ckrMarkdown() {
+  const n = NBYID[S.nid], st = S.ckr; if (!n || !st) return;
+  toast('Markdown hazırlanıyor…');
+  const x = await ckrMdSatirlar(st.ck, st, false); if (!x) { toast('CK rivayetleri alınamadı.', true); return; }
+  const ad = n.effective.canonical_name || '';
+  const dosya = 'ck-rivayetler-' + st.ck + CKR_SUZ.filter(k => st[k]).map(k => '-' + k[0] + st[k]).join('') + '.md';
+  download(dosya, ['# ' + ad + ' — Cevâmi‘u’l-Kelim rivayetleri', '', '- Râvi: ' + ad + ' (' + ravNo(n) + ')', '- Tarih: ' + new Date().toLocaleDateString('tr'), ''].concat(x.L.slice(1)).join('\n'), 'text/markdown;charset=utf-8'); logAct('dışa-aktarım', dosya, {});
 }
 // Tablolar Markdown dosyası olarak: sayfadaki her tablonun (table.tbl[data-tid]) üstüne küçük bir düğme konur (23.10.2026)
 function mdHucre(td) { return (td.tagName === 'TH' ? td.textContent : td.innerText || td.textContent || '').replace(/\s*\n\s*/g, ' · ').replace(/\s+/g, ' ').replace(/\|/g, '\\|').trim(); }
@@ -5417,6 +5525,7 @@ function renderCenter() {
   else if (S.tab === 'hoca') { body.innerHTML = renderTeachersTab(n); hkSuzUygula(); }
   else if (S.tab === 'talebe') { body.innerHTML = renderStudentsTab(n); hkSuzUygula(); }
   else if (S.tab === 'ag') { body.innerHTML = renderAgTab(n); agKur(n); }
+  else if (S.tab === 'ckr') { body.innerHTML = renderCkrTab(n); }
   else if (S.tab === 'uyari') body.innerHTML = renderWarningsTab(n);
   else if (S.tab === 'rihle') body.innerHTML = renderRihleTab(n);
   else if (S.tab === 'onay') body.innerHTML = renderReviewTab(n);
@@ -8540,6 +8649,8 @@ document.addEventListener('click', e => {
   const mt = t.closest('[data-mrvt]'); if (mt) { mervAc({ talebe: mt.dataset.mrvt, kitap: '' }); return; }
   if (t.closest('[data-mrvtum]')) { mervAc({ kitap: '', hoca: '', hyer: '', talebe: '', tyer: '' }); return; }
   if (t.closest('[data-mrvmd]')) { mervMarkdown(); return; }
+  if (t.closest('[data-ckrmd]')) { ckrMarkdown(); return; }
+  if (t.closest('[data-ckrdaha]')) { if (S.ckr) { S.ckr.n = (S.ckr.n || 50) + 50; ckrYenile(); } return; }
   const mdt = t.closest('[data-mdtablo]'); if (mdt) {   // düğme ile tablo arasına süzgeç satırı (.hkf-tsay) girebilir: ilk tabloya kadar ilerlenir
     let w = mdt.parentElement.nextElementSibling, tb = null;
     while (w && !(tb = w.matches('table') ? w : w.querySelector('table.tbl'))) w = w.nextElementSibling;
@@ -8702,6 +8813,8 @@ document.addEventListener('change', e => {
     const k = e.target.dataset.hksz; UI.hkf = Object.assign({}, hkfSec(), { [k]: e.target.value.trim() }); if (k === 'bolge') UI.hkf.yer = '';
     saveUI(); if (k === 'bolge') { renderCenter(); return; } hkSuzUygula(); if (S.mrv) { S.mrv.n = 50; mervYenile(); } return;
   }
+  if (e.target.dataset && e.target.dataset.ckrsec && S.ckr) { S.ckr[e.target.dataset.ckrsec] = e.target.value; S.ckr.n = 50; ckrYenile(); }
+  if (e.target.dataset && e.target.dataset.mrvck !== undefined) { S.mrvCk = e.target.checked; }
   if (e.target.dataset && e.target.dataset.mrvsec && S.mrv) { S.mrv[e.target.dataset.mrvsec] = e.target.value; S.mrv.n = 50; mervYenile(); }
   if (e.target.dataset && e.target.dataset.cff) { const k = e.target.dataset.cff; CFF[k] = e.target.type === 'checkbox' ? e.target.checked : e.target.value; UI.cff = CFF; S.confLimit = 0; saveUI(); renderConflicts(); }
   if (e.target.dataset && e.target.dataset.cf) { CF[e.target.dataset.cf] = e.target.value; UI.cf = CF; saveUI(); renderCritics(); }
@@ -13669,7 +13782,7 @@ const RAPOR = (() => {
       try {
         r = await f(url, { method, headers: Object.assign({ Authorization: 'Bearer ' + cfg.token, Accept: raw ? 'application/vnd.github.raw+json' : 'application/vnd.github+json' }, body ? { 'Content-Type': 'application/json' } : {}), body: body ? JSON.stringify(body) : undefined });
       } catch (e) { throw new GHError('GitHub’a ulaşılamadı (bağlantı yok); değişiklikler bu tarayıcıda bekliyor.', -1); }
-      if (r.ok) return raw ? r.text() : r.json();
+      if (r.ok) return raw === 'bin' ? r.arrayBuffer() : raw ? r.text() : r.json();   // bin: sıkıştırılmış veri dosyaları (baytlar)
       let j = null; try { j = await r.json(); } catch (e) { }
       throw new GHError(explain(r.status, j, r.headers), r.status);
     }
@@ -13685,6 +13798,7 @@ const RAPOR = (() => {
       commit: sha => call('GET', '/git/commits/' + sha),
       tree: sha => call('GET', '/git/trees/' + sha + '?recursive=1'),
       blob: sha => call('GET', '/git/blobs/' + sha, null, true),
+      blobBin: sha => call('GET', '/git/blobs/' + sha, null, 'bin'),
       mkTree: (files, baseTree) => call('POST', '/git/trees', Object.assign({ tree: files.map(x => Object.assign({ path: x.path, mode: '100644', type: 'blob' }, x.sha ? { sha: x.sha } : { content: x.content })) }, baseTree ? { base_tree: baseTree } : {})),
       mkBlob: text => call('POST', '/git/blobs', { content: text, encoding: 'utf-8' }),
       mkCommit: (message, tree, parents, author) => call('POST', '/git/commits', Object.assign({ message, tree, parents }, author ? { author } : {})),
