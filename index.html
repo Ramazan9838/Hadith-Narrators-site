@@ -1456,6 +1456,33 @@ tr.mf-on td { background: color-mix(in srgb, #c0392b 6%, transparent); }
   .shamila-switch {font-size:11px;padding-left:5px;padding-right:5px}
   .shamila-panel {padding:10px 11px}
 }
+/* CK rivayetleri: süzgeç düğmeleri ve açılır pencere (21.12.2026) */
+.ckf-sira { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 14px; align-items: center; }
+.ckf { position: relative; flex: 1 1 165px; max-width: 250px; min-width: 0; display: flex; align-items: center; border: 1px solid var(--line-2); border-radius: 10px; background: var(--paper); }
+.ckf:hover { border-color: var(--ink-3); }
+.ckf.dolu { border-color: var(--accent-2); background: var(--accent-soft); }
+.ckf.acik { border-color: var(--accent); }
+.ckf-b { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: stretch; gap: 1px; padding: 6px 28px 6px 12px; border: 0; background: transparent; text-align: left; cursor: pointer; color: var(--ink); border-radius: 10px; }
+.ckf-ad { font-size: calc(11px * var(--yb)); color: var(--ink-3); }
+.ckf-v { font-size: calc(13.5px * var(--yb)); line-height: 1.5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; }
+.ckf-ok { position: absolute; right: 11px; color: var(--ink-3); font-size: 11px; pointer-events: none; }
+.ckf-x { position: absolute; right: 4px; width: 24px; height: 24px; border: 0; border-radius: 6px; background: transparent; color: var(--accent); font-size: 11px; cursor: pointer; }
+.ckf-x:hover { background: var(--paper); }
+.ckf-tem { flex: none; }
+.ckf-pop { position: absolute; left: -1px; top: calc(100% + 6px); z-index: 30; width: 330px; max-width: calc(100vw - 40px); background: var(--paper); border: 1px solid var(--line-2); border-radius: 12px; box-shadow: var(--shadow-lg); overflow: hidden; }
+.ckf-ust { display: flex; gap: 8px; align-items: center; padding: 10px; border-bottom: 1px solid var(--line); }
+.ckf-ust .field { flex: 1; min-width: 0; width: auto; padding: 6px 10px; border-radius: 8px; }
+.ckf-ust .seg { flex: none; }
+.ckf-ust .seg > button.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.ckf-l { max-height: 320px; overflow-y: auto; padding: 5px; overscroll-behavior: contain; }
+.ckf-o { width: 100%; display: flex; align-items: baseline; justify-content: space-between; gap: 14px; padding: 6px 9px; border: 0; border-radius: 7px; background: transparent; color: var(--ink); cursor: pointer; text-align: left; }
+.ckf-o:hover, .ckf-o:focus-visible { background: var(--paper-2); }
+.ckf-o.on { background: var(--accent-soft); color: var(--accent); }
+.ckf-yok { font-size: calc(12.5px * var(--yb)); color: var(--ink-3); }
+.ckf-o .ar { font-size: calc(16px * var(--yb)); font-weight: 400; line-height: 1.5; text-align: right; min-width: 0; }
+.ckf-n { flex: none; font-size: calc(12px * var(--yb)); color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.ckf-not { padding: 9px; font-size: calc(12px * var(--yb)); color: var(--ink-3); }
+@media (max-width: 640px) { .ckf { flex: 1 1 100%; max-width: none; } .ckf-pop { right: -1px; width: auto; max-width: none; } }
 
 </style>
 </head>
@@ -3701,11 +3728,19 @@ function ckrPaketleri(ids) { const d = CKR.dizin; if (!d) return Promise.resolve
 const ckrKitap = id => { const k = CKR.dizin && CKR.dizin.kitaplar[id]; return k ? { ad: k[0], muellif: k[1], vefat: k[2] } : { ad: 'CK kitap ' + id, muellif: '', vefat: '' }; };
 const ckrKisiAd = (D, id) => +id ? ((D.kisi[id] || [])[1] || (D.kisi[id] || [])[0] || 'CK #' + id) : null;
 // Süzgeç: S.ckr = { ck, kitap, hoca, talebe, n }; satır r = [hid, kitap, no, hoca, talebe, küme]
-const CKR_SUZ = ['kitap', 'hoca', 'talebe'];
+// Süzgeçler (21.12.2026, hocanın isteği): kitap, hoca, hocanın şehri, talebe, talebenin şehri; listelerde arama ve sayıya/alfabeye göre sıralama.
+// Şehir: CK râvi kaydındaki ikamet şehirleri ve vefat yeri (bir kişinin birden çok şehri olabilir; şehirlerden biri tutarsa rivayet seçilir).
+const CKR_SUZ = ['kitap', 'hoca', 'hyer', 'talebe', 'tyer'];
+// Arapça şehir adı dosya adında Latin harfle (indirme adı bozulmasın)
+const AR_LAT = { 'ا': 'a', 'أ': 'a', 'إ': 'i', 'آ': 'a', 'ب': 'b', 'ت': 't', 'ث': 's', 'ج': 'c', 'ح': 'h', 'خ': 'h', 'د': 'd', 'ذ': 'z', 'ر': 'r', 'ز': 'z', 'س': 's', 'ش': 's', 'ص': 's', 'ض': 'd', 'ط': 't', 'ظ': 'z', 'ع': '', 'غ': 'g', 'ف': 'f', 'ق': 'k', 'ك': 'k', 'ل': 'l', 'م': 'm', 'ن': 'n', 'ه': 'h', 'ة': 'e', 'و': 'v', 'ي': 'y', 'ى': 'a', 'ء': '', 'ئ': 'y', 'ؤ': 'v', ' ': '_' };
+const arLat = v => String(v).split('').map(c => AR_LAT[c] != null ? AR_LAT[c] : c).join('');
+const ckrSehir = (D, id) => (+id && D && D.kisi[id] && D.kisi[id][3]) || [];
 const CKR_ALAN = { kitap: r => String(r[1]), hoca: r => String(r[3] || 0), talebe: r => String(r[4] || 0) };
-const ckrSuz = (L, st, haric) => { const K = CKR_SUZ.filter(k => k !== haric && st && st[k]); return K.length ? L.filter(r => K.every(k => CKR_ALAN[k](r) === String(st[k]))) : L; };
+const ckrUyar = (D, r, k, v) => k === 'hyer' ? ckrSehir(D, r[3]).includes(v) : k === 'tyer' ? ckrSehir(D, r[4]).includes(v) : CKR_ALAN[k](r) === v;
+const ckrSuz = (L, st, haric) => { const K = CKR_SUZ.filter(k => k !== haric && st && st[k]), D = st && ckrVeri(st.ck); return K.length ? L.filter(r => K.every(k => ckrUyar(D, r, k, String(st[k])))) : L; };
 function ckrEtiket(D, k, v) {
   if (k === 'kitap') return ckrKitap(v).ad;
+  if (k === 'hyer' || k === 'tyer') return v;
   if (k === 'hoca') return ckrKisiAd(D, v) || '— (zincirde hoca halkası yok)';
   return ckrKisiAd(D, v) || 'eserin müellifi (doğrudan)';
 }
@@ -3718,15 +3753,40 @@ function renderCkrTab(n) {
   if (!CKR.dizin) { ckrDizin().then(() => { if (S.tab === 'ckr' && NBYID[S.nid] === n) renderCenter(); }); return '<div class="pane">' + bas + '<div class="hint">' + (CKR.err ? 'CK rivayet dizini alınamadı: ' + esc(CKR.err) : ortakCfg() ? 'Yükleniyor…' : 'CK rivayetleri ortak kayıttan iner; giriş yapın ve ortak kaydı bağlayın.') + '</div></div>'; }
   const ck = ckrId(n);
   if (ck == null) return '<div class="pane">' + bas + '<div class="hint">Bu râvinin Cevâmi‘u’l-Kelim eşleşmesi yok ya da belirsiz (okunana kadar gösterilmez).</div></div>';
-  if (!S.ckr || S.ckr.ck !== ck) S.ckr = { ck, kitap: '', hoca: '', talebe: '', n: 50 };
+  if (!S.ckr || S.ckr.ck !== ck) S.ckr = { ck, kitap: '', hoca: '', hyer: '', talebe: '', tyer: '', n: 50, sira: (S.ckr && S.ckr.sira) || 'sayi', ac: '', q: '' };
   return '<div class="pane">' + bas + ckrPanel() + '</div>';
 }
+// Süzgeç alanı: tek düğme; tıklanınca arama, sıralama ve listenin birlikte durduğu pencere açılır (st.ac: açık alan)
+const CKR_AD = { kitap: 'Kitap', hoca: 'Hoca', hyer: 'Hocanın şehri', talebe: 'Talebe', tyer: 'Talebenin şehri' };
+const CKR_EN = 300;   // pencerede en çok bu kadar satır çizilir; gerisi aramayla bulunur
+const arNz = x => String(x || '').replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').toLowerCase().trim();
+function ckrSecenek(D, st, k) {
+  const m = new Map();
+  for (const r of ckrSuz(D.r, st, k)) for (const v of k === 'hyer' ? ckrSehir(D, r[3]) : k === 'tyer' ? ckrSehir(D, r[4]) : [CKR_ALAN[k](r)]) m.set(v, (m.get(v) || 0) + 1);
+  const q = arNz(st.q).split(/\s+/).filter(Boolean); let L = [...m.entries()].map(([v, c]) => { const ad = ckrEtiket(D, k, v); return { v, c, ad, nz: arNz(ad) }; });
+  if (q.length) L = L.filter(x => q.every(w => x.nz.includes(w)));
+  // alfabede baştaki «ال» sayılmaz («الحجاج» ح’dedir); kişi olmayan satır («zincirde hoca halkası yok») en sonda
+  const alf = (a, b) => (a.v === '0') - (b.v === '0') || a.nz.replace(/^ال/, '').localeCompare(b.nz.replace(/^ال/, ''), 'ar');
+  return L.sort(st.sira === 'alfa' ? alf : (a, b) => b.c - a.c || alf(a, b));
+}
+function ckrListe(D, st, k) {
+  const L = ckrSecenek(D, st, k);
+  return (st.q || !st[k] ? '' : '<button class="ckf-o tum" data-ckrv="">Tümü</button>') +
+    L.slice(0, CKR_EN).map(x => '<button class="ckf-o' + (String(st[k]) === String(x.v) ? ' on' : '') + '" data-ckrv="' + esc(x.v) + '"><span class="ckf-n">' + sayiTr(x.c) + '</span><span class="' + (x.v === '0' ? 'ckf-yok">' : 'ar" dir="rtl">') + esc(x.ad) + '</span></button>').join('') +
+    (L.length > CKR_EN ? '<div class="ckf-not">' + sayiTr(L.length - CKR_EN) + ' ad daha var; arayarak daraltın.</div>' : L.length ? '' : '<div class="ckf-not">Eşleşen yok.</div>');
+}
+function ckrAlan(D, st, k) {
+  const v = st[k], acik = st.ac === k, sb = (x, ad) => '<button data-ckrsira="' + x + '" class="' + ((st.sira || 'sayi') === x ? 'on' : '') + '" aria-pressed="' + ((st.sira || 'sayi') === x) + '">' + ad + '</button>';
+  return '<div class="ckf' + (v ? ' dolu' : '') + (acik ? ' acik' : '') + '" data-ckf="' + k + '"><button class="ckf-b" data-ckrac="' + k + '" aria-expanded="' + acik + '" aria-haspopup="true"><span class="ckf-ad">' + CKR_AD[k] + '</span><span class="ckf-v' + (v ? ' ar" dir="rtl"' : '"') + '>' + (v ? esc(ckrEtiket(D, k, String(v))) : 'Tümü') + '</span></button>' +
+    (v ? '<button class="ckf-x" data-ckrsil="' + k + '" aria-label="' + CKR_AD[k] + ' süzgecini kaldır" title="Süzgeci kaldır">✕</button>' : '<span class="ckf-ok" aria-hidden="true">▾</span>') +
+    (acik ? '<div class="ckf-pop"><div class="ckf-ust"><input class="field sm" data-ckrara="' + k + '" value="' + esc(st.q || '') + '" placeholder="' + CKR_AD[k] + ' ara…" aria-label="' + CKR_AD[k] + ' ara" autocomplete="off" dir="auto"><span class="seg">' + sb('sayi', 'Sayı') + sb('alfa', 'Alfabe') + '</span></div><div class="ckf-l">' + ckrListe(D, st, k) + '</div></div>' : '') + '</div>';
+}
+function ckrAc(k) { S.ckr.ac = k; S.ckr.q = ''; ckrYenile(); if (k) { const y = document.querySelector('#ckr-panel [data-ckrara]'); if (y) y.focus(); } }
+function ckrListeYenile() { const st = S.ckr, D = st && ckrVeri(st.ck), el = document.querySelector('#ckr-panel .ckf-l'); if (D && st.ac && el) { el.innerHTML = ckrListe(D, st, st.ac); el.scrollTop = 0; } }
 function ckrPanel() {
   const st = S.ckr, D = st && ckrVeri(st.ck);
   if (!D) { ckrYukle(st.ck).then(() => ckrYenile()); return '<div id="ckr-panel" class="card"><div class="hint">' + (CKR.err ? 'Rivayetler alınamadı: ' + esc(CKR.err) : 'Rivayetler yükleniyor…') + '</div></div>'; }
   const R = ckrSuz(D.r, st), me = D.kisi[st.ck] || [];
-  const say = k => { const m = new Map(); for (const r of ckrSuz(D.r, st, k)) { const v = CKR_ALAN[k](r); m.set(v, (m.get(v) || 0) + 1); } return [...m.entries()].sort((a, b) => b[1] - a[1]); };
-  const sec = (ad, k) => '<label class="cf"><span>' + ad + '</span><select class="field sm" data-ckrsec="' + k + '"><option value="">Tümü</option>' + say(k).map(([v, c]) => '<option value="' + esc(v) + '"' + (String(st[k]) === v ? ' selected' : '') + '>' + esc(ckrEtiket(D, k, v)) + ' (' + c + ')</option>').join('') + '</select></label>';
   const goster = R.slice(0, st.n || 50), eksik = goster.filter(r => !ckrMetin(r[0])).map(r => r[0]);
   if (eksik.length) ckrPaketleri(eksik).then(() => ckrYenile());
   const satir = r => { const k = ckrKitap(r[1]), m = ckrMetin(r[0]);
@@ -3735,19 +3795,23 @@ function ckrPanel() {
       (m != null ? '<div class="ar mrv-metin">' + esc(m) + '</div>' : '<div class="hint">Metin yükleniyor…</div>') + '</li>'; };
   return '<div id="ckr-panel" class="card mrv-panel"><div class="mrv-bas"><h3 class="panel-title" style="margin:0"><span class="ar">' + esc(me[1] || me[0] || '') + '</span> <span class="muted">CK #' + st.ck + ' · ' + ckrSayiMetni(R, D) + '</span></h3>' +
     '<span><button class="btn ghost sm" data-ckrmd title="Süzgeçteki bütün CK rivayetlerini metinleriyle Markdown dosyası olarak indir">⇩ Markdown</button></span></div>' +
-    '<div class="mrv-sec">' + sec('Kitap', 'kitap') + sec('Hoca', 'hoca') + sec('Talebe', 'talebe') + '</div>' +
+    '<div class="ckf-sira">' + CKR_SUZ.map(k => ckrAlan(D, st, k)).join('') + (CKR_SUZ.some(k => st[k]) ? '<button class="btn ghost sm ckf-tem" data-ckrtem>Süzgeçleri temizle</button>' : '') + '</div>' +
     '<ol class="mrv-liste">' + goster.map(satir).join('') + '</ol>' +
     (R.length > goster.length ? '<button class="btn ghost sm" data-ckrdaha>' + Math.min(50, R.length - goster.length) + ' rivayet daha göster (' + (R.length - goster.length) + ' kaldı)</button>' : '') +
-    '<p class="hint">Kaynak: Cevâmi‘u’l-Kelim 4.5 (Offok / İslâmweb). Hoca: zincirde râvinin arkasındaki halka; talebe: önündeki halka (ilk halkaysa eserin müellifi). Rivayet: bütün kitaplardaki isnadlar (aynı hadisin her kitaptaki rivayeti ayrı); tekrarsız hadis: tahrîc kümesi sayısı (programın «روى له» sütunu). Metin isnadıyla birliktedir. Bu rivayetler HH rivayetlerine ve sayılarına katılmaz.</p></div>';
+    '<p class="hint">Kaynak: Cevâmi‘u’l-Kelim 4.5 (Offok / İslâmweb). Hoca: zincirde râvinin arkasındaki halka; talebe: önündeki halka (ilk halkaysa eserin müellifi). Şehir: CK râvi kaydındaki ikamet şehirleri ve vefat yeri (birden çok olabilir). Rivayet: bütün kitaplardaki isnadlar (aynı hadisin her kitaptaki rivayeti ayrı); tekrarsız hadis: tahrîc kümesi sayısı (programın «روى له» sütunu). Metin isnadıyla birliktedir. Bu rivayetler HH rivayetlerine ve sayılarına katılmaz.</p></div>';
 }
-function ckrYenile() { const el = $('ckr-panel'); if (!el || S.tab !== 'ckr') return; const t = document.createElement('div'); t.innerHTML = ckrPanel(); el.replaceWith(t.firstElementChild); }
+function ckrYenile() { const el = $('ckr-panel'); if (!el || S.tab !== 'ckr') return; const t = document.createElement('div'); t.innerHTML = ckrPanel();
+  const od = document.activeElement, k = od && el.contains(od) && od.dataset.ckrara, bas = k && od.selectionStart, son = k && od.selectionEnd, kay = (el.querySelector('.ckf-l') || {}).scrollTop || 0;   // yazarken panel yenilenirse (arama ya da metinlerin inmesi) imleç yerinde kalır
+  el.replaceWith(t.firstElementChild);
+  { const l = document.querySelector('#ckr-panel .ckf-l'); if (l) l.scrollTop = kay; }
+  if (k) { const y = document.querySelector('#ckr-panel [data-ckrara="' + k + '"]'); if (y) { y.focus(); try { y.setSelectionRange(bas, son); } catch (e) {} } } }
 // CK rivayetleri Markdown satırları (sekmedeki süzgeçle); HH Markdown’ına eklenirken başlık düzeyi bir iner
 async function ckrMdSatirlar(ck, st, alt) {
   await ckrDizin(); const D = ckrVeri(ck) || await ckrYukle(ck); if (!D) return null;
   const R = ckrSuz(D.r, st && st.ck === ck ? st : null), me = D.kisi[ck] || [];
   await ckrPaketleri(R.map(r => r[0]));
   const h1 = alt ? '##' : '#', h2 = alt ? '###' : '##';
-  const suz = CKR_SUZ.filter(k => st && st.ck === ck && st[k]).map(k => ({ kitap: 'kitap', hoca: 'hoca', talebe: 'talebe' })[k] + ': ' + ckrEtiket(D, k, String(st[k])));
+  const suz = CKR_SUZ.filter(k => st && st.ck === ck && st[k]).map(k => ({ kitap: 'kitap', hoca: 'hoca', hyer: 'hocanın şehri', talebe: 'talebe', tyer: 'talebenin şehri' })[k] + ': ' + ckrEtiket(D, k, String(st[k])));
   const L = [h1 + ' Hadis kitaplarındaki rivayetleri (veri kaynağı: Cevâmi‘u’l-Kelim programı)', '', '- Not: Cevâmi‘u’l-Kelim bir hadis kitabı değil, hadis kitaplarını bir araya getiren veri tabanıdır (CK). Aşağıdaki kitap adları ve «hadis no» numaraları rivayetin geçtiği kitabın kendi numaralarıdır; CK’ya ait olan yalnız râvi kimliği ve tahrîc kümesi sayısıdır.', '- Râvinin programdaki adı: ' + (me[1] || me[0] || '') + ' (CK râvi kimliği ' + ck + ')', '- Süzgeç: ' + (suz.length ? suz.join(' · ') : 'yok (bütün rivayetler)'),
     '- Rivayet: ' + R.length + ' (bütün kitaplardaki isnadlar; aynı hadisin her kitaptaki rivayeti ayrı sayılır)', '- Tekrarsız hadis: ' + ckrTekrarsiz(R) + ' (tahrîc kümesi; programın «روى له» sütunundaki sayı)' + (ckrKumesiz(R) ? ' · tahrîc kümesine bağlanmamış hadis: ' + ckrKumesiz(R) : ''), ...(R.length !== D.r.length ? ['- Toplam rivayet (süzgeçsiz): ' + D.r.length] : []), '- Kaynak: Cevâmi‘u’l-Kelim 4.5 (Offok / İslâmweb); HH rivayetlerinden ayrıdır, sayılarına katılmaz', ''];
   R.forEach((r, i) => { const k = ckrKitap(r[1]), m = ckrMetin(r[0]);
@@ -3759,7 +3823,7 @@ async function ckrMarkdown() {
   toast('Markdown hazırlanıyor…');
   const x = await ckrMdSatirlar(st.ck, st, false); if (!x) { toast('CK rivayetleri alınamadı.', true); return; }
   const ad = n.effective.canonical_name || '';
-  const dosya = 'ck-rivayetler-' + st.ck + CKR_SUZ.filter(k => st[k]).map(k => '-' + k[0] + st[k]).join('') + '.md';
+  const dosya = 'ck-rivayetler-' + st.ck + CKR_SUZ.filter(k => st[k]).map(k => '-' + ({ kitap: 'k', hoca: 'h', hyer: 'hy-', talebe: 't', tyer: 'ty-' })[k] + (/^(?:hyer|tyer)$/.test(k) ? mervDosyaAdi(arLat(st[k])) : st[k])).join('') + '.md';
   download(dosya, ['# ' + ad + ' — hadis kitaplarındaki rivayetleri', '', '- Veri kaynağı: Cevâmi‘u’l-Kelim programı (CK)', '- Râvi: ' + ad + ' (' + ravNo(n) + ')', '- Tarih: ' + new Date().toLocaleDateString('tr'), ''].concat(x.L.slice(1)).join('\n'), 'text/markdown;charset=utf-8'); logAct('dışa-aktarım', dosya, {});
 }
 // Tablolar Markdown dosyası olarak: sayfadaki her tablonun (table.tbl[data-tid]) üstüne küçük bir düğme konur (23.10.2026)
@@ -8655,6 +8719,16 @@ document.addEventListener('click', e => {
   const mt = t.closest('[data-mrvt]'); if (mt) { mervAc({ talebe: mt.dataset.mrvt, kitap: '' }); return; }
   if (t.closest('[data-mrvtum]')) { mervAc({ kitap: '', hoca: '', hyer: '', talebe: '', tyer: '' }); return; }
   if (t.closest('[data-mrvmd]')) { mervMarkdown(); return; }
+  // CK rivayetleri süzgeç penceresi: aç/kapat, seç, kaldır, sırala; dışarı tıklanınca kapanır
+  if (S.ckr && S.tab === 'ckr') {
+    let x;
+    if ((x = t.closest('[data-ckrac]'))) { ckrAc(S.ckr.ac === x.dataset.ckrac ? '' : x.dataset.ckrac); return; }
+    if ((x = t.closest('[data-ckrsil]'))) { S.ckr[x.dataset.ckrsil] = ''; S.ckr.n = 50; ckrAc(''); return; }
+    if ((x = t.closest('[data-ckrv]'))) { S.ckr[S.ckr.ac] = x.dataset.ckrv; S.ckr.n = 50; ckrAc(''); return; }
+    if ((x = t.closest('[data-ckrsira]'))) { S.ckr.sira = x.dataset.ckrsira; ckrYenile(); const y = document.querySelector('#ckr-panel [data-ckrara]'); if (y) y.focus(); return; }
+    if (t.closest('[data-ckrtem]')) { CKR_SUZ.forEach(k => { S.ckr[k] = ''; }); S.ckr.n = 50; ckrAc(''); return; }
+    if (S.ckr.ac && !t.closest('.ckf-pop')) ckrAc('');
+  }
   if (t.closest('[data-ckrmd]')) { ckrMarkdown(); return; }
   if (t.closest('[data-ckrdaha]')) { if (S.ckr) { S.ckr.n = (S.ckr.n || 50) + 50; ckrYenile(); } return; }
   const mdt = t.closest('[data-mdtablo]'); if (mdt) {   // düğme ile tablo arasına süzgeç satırı (.hkf-tsay) girebilir: ilk tabloya kadar ilerlenir
@@ -8819,7 +8893,6 @@ document.addEventListener('change', e => {
     const k = e.target.dataset.hksz; UI.hkf = Object.assign({}, hkfSec(), { [k]: e.target.value.trim() }); if (k === 'bolge') UI.hkf.yer = '';
     saveUI(); if (k === 'bolge') { renderCenter(); return; } hkSuzUygula(); if (S.mrv) { S.mrv.n = 50; mervYenile(); } return;
   }
-  if (e.target.dataset && e.target.dataset.ckrsec && S.ckr) { S.ckr[e.target.dataset.ckrsec] = e.target.value; S.ckr.n = 50; ckrYenile(); }
   if (e.target.dataset && e.target.dataset.mrvck !== undefined) { S.mrvCk = e.target.checked; }
   if (e.target.dataset && e.target.dataset.mrvsec && S.mrv) { S.mrv[e.target.dataset.mrvsec] = e.target.value; S.mrv.n = 50; mervYenile(); }
   if (e.target.dataset && e.target.dataset.cff) { const k = e.target.dataset.cff; CFF[k] = e.target.type === 'checkbox' ? e.target.checked : e.target.value; UI.cff = CFF; S.confLimit = 0; saveUI(); renderConflicts(); }
@@ -8827,7 +8900,14 @@ document.addEventListener('change', e => {
   if (e.target.dataset && e.target.dataset.urole) { const id = e.target.dataset.urole; try { const old = AUTH.setRole(id, e.target.value); const x = AUTH.list().find(y => y.id === id); logAct('kullanıcı', 'Rol: ' + x.username + ' · ' + AUTH.roleName(old) + ' → ' + AUTH.roleName(x.role), { pkg: '', before: old, after: x.role }); toast('Rol güncellendi.'); } catch (err) { toast(err.message, true); } renderSettings(); }
   if (e.target.id === 'narr-status' || e.target.id === 'head-status') { if (!need('review')) { e.target.value = (REV.narr[S.nid] || {}).status || 'Kontrol edilmedi'; return; } const r = REV.narr[S.nid] = REV.narr[S.nid] || {}; const old = r.status || 'Kontrol edilmedi'; r.status = e.target.value; Object.assign(r, { at: new Date().toISOString() }, by()); logAct('râvi-durum', old + ' → ' + r.status, { nid: S.nid, seq: NBYID[S.nid].source_sequence, before: old, after: r.status }); saveRev(); renderRail(); if (S.tab === 'onay') renderCenter(); else renderHead(); renderSourcebar(); if (!(S.sel)) renderInspector(); toast('Râvi durumu: ' + r.status); }
 });
+document.addEventListener('keydown', e => {   // CK süzgeç penceresi: Esc kapatır, aramada Enter ilk sonucu seçer
+  if (!S.ckr || !S.ckr.ac || S.tab !== 'ckr' || !$('ckr-panel')) return;
+  const k = S.ckr.ac;
+  if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); ckrAc(''); const b = document.querySelector('#ckr-panel [data-ckrac="' + k + '"]'); if (b) b.focus(); }
+  else if (e.key === 'Enter' && e.target.dataset.ckrara && S.ckr.q) { const b = document.querySelector('#ckr-panel .ckf-l [data-ckrv]'); if (b) { e.preventDefault(); b.click(); } }
+}, true);
 document.addEventListener('input', e => {
+  if (e.target.dataset && e.target.dataset.ckrara && S.ckr) { S.ckr.q = e.target.value; ckrListeYenile(); return; }   // CK süzgeç penceresinde arama
   if (e.target.id === 'dis-q') { DIS.q = e.target.value; disSozFiltre(); return; }
   if (e.target.id === 'rail-nisbe') { clearTimeout(RV.nT); RV.nT = setTimeout(() => { S.railNisbe = e.target.value; renderRail(); const el = $('rail-nisbe'); if (el && document.activeElement !== el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 200); return; }
   if (e.target.id === 'narr-note') { if (!AUTH.can('review')) return; const r = REV.narr[S.nid] = REV.narr[S.nid] || {}; if (e.target._old === undefined) e.target._old = r.note || ''; r.note = e.target.value; Object.assign(r, by()); saveRevSoon(400); }
