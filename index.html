@@ -1106,6 +1106,9 @@ td.stact .btn { padding: 2px 6px; }
 /* Hoca/talebe listelerindeki tıklanabilir adlar: metin rengiyle, üstüne gelince vurgulu */
 .linkbtn.kisi-ad { color: var(--ink); }
 .linkbtn.kisi-ad:hover { color: var(--accent); }
+/* Ad hücresinde ikinci yazılış (tam ad / nesep): küçük, soluk, tek satır; tamamı üzerine gelince (21.12.2026) */
+.tbl .ad-alt { display: block; font-size: calc(13.5px * var(--yb)); color: var(--ink-3); font-weight: 400; line-height: 1.35; margin-top: 1px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; text-align: right; direction: rtl; }
 /* Kişi kartı: Arapça değerler okunur boyda */
 #gen-dialog .kv .ar { font-size: calc(18px * var(--yb)); }
 #gen-dialog h3.ar { font-size: calc(22px * var(--yb)); }
@@ -1185,7 +1188,7 @@ tr.mf-on td { background: color-mix(in srgb, #c0392b 6%, transparent); }
 .sbar[data-hkf]:hover, .sbar[data-hkf]:focus-visible { background: var(--accent-soft); outline: none; }
 /* Hocaları / Talebeleri tabloları: kişi adı sade, okunaklı ve sağa yaslı; bağlantı rengi yalnız üzerine gelince */
 :is(.center[data-ctab="hoca"], .center[data-ctab="talebe"], #gen-body) .tbl td:first-child { min-width: 200px; max-width: 360px; }
-:is(.center[data-ctab="hoca"], .center[data-ctab="talebe"], #gen-body) .tbl td:first-child > :is(.ar, .linkbtn.ar) { display: block; width: 100%; text-align: right; direction: rtl; font-size: calc(16px * var(--yb)) !important; font-weight: 600; line-height: 1.5; color: var(--ink); text-decoration: none; }
+:is(.center[data-ctab="hoca"], .center[data-ctab="talebe"], #gen-body) .tbl td:first-child > :is(.ar, .linkbtn.ar):not(.ad-alt) { display: block; width: 100%; text-align: right; direction: rtl; font-size: calc(16px * var(--yb)) !important; font-weight: 600; line-height: 1.5; color: var(--ink); text-decoration: none; }
 :is(.center[data-ctab="hoca"], .center[data-ctab="talebe"], #gen-body) .tbl td:first-child > .linkbtn.ar:hover { color: var(--accent); text-decoration: none; }
 :is(.center[data-ctab="hoca"], .center[data-ctab="talebe"], #gen-body) .tbl td:first-child > .small { text-align: right; }
 :is(.center[data-ctab="hoca"], .center[data-ctab="talebe"], #gen-body) .tbl td:not(:first-child) .ar { font-weight: 500; font-size: calc(14.5px * var(--yb)); line-height: 1.6; }
@@ -3176,7 +3179,7 @@ function ckBolum(n, key, B) {
     if (!id) return '<tr style="cursor:default"><td><i>Eserin müellifi</i> <span class="small muted">(râvi senedin ilk halkası: musannif ondan bizzat rivayet ediyor)</span></td><td class="num" data-v="' + nn + '">' + sayiTr(nn) + '</td><td class="num" data-v="' + tt + '">' + sayiTr(tt) + '</td><td></td><td></td><td>' + kodlar(['CK']) + '</td></tr>';
     if (CK_OZEL[id]) return '<tr style="cursor:default" class="rej"><td><i>' + CK_OZEL[id] + '</i></td><td class="num" data-v="' + nn + '">' + sayiTr(nn) + '</td><td class="num" data-v="' + tt + '">' + sayiTr(tt) + '</td><td></td><td></td><td>' + kodlar(['CK']) + '</td></tr>';
     const p = ckKisi(C, id), P = B.ckP.get(id), h = P && P.hh, kd = P ? [...P.kod].filter(k => k !== 'TKZ') : ['CK'];
-    return '<tr style="cursor:default"' + hkAttr(P, 'CK', nn) + '><td data-v="' + esc(p.ad) + '">' + kisiAdBtn(P, p.sohret || p.ad, id) + (p.sohret && p.ad !== p.sohret ? '<div class="small muted ar">' + esc(p.ad) + '</div>' : '') + '</td>' +
+    return '<tr style="cursor:default"' + hkAttr(P, 'CK', nn) + '><td data-v="' + esc(p.ad) + '">' + kisiAdBtn(P, p.sohret || p.ad, id) + (p.sohret && p.ad !== p.sohret ? '<div class="ar ad-alt" title="' + esc(p.ad) + '">' + esc(p.ad) + '</div>' : '') + '</td>' +
       '<td class="num" data-v="' + nn + '">' + sayiTr(nn) + (top ? '<div class="small muted">%' + (Math.round(nn / top * 1000) / 10).toLocaleString('tr-TR') + '</div>' : '') + '</td><td class="num" data-v="' + tt + '">' + sayiTr(tt) + '</td>' +
       '<td class="num" data-v="' + (yearOfStr(p.vefat) || 0) + '">' + (p.vefat ? 'h. ' + esc(p.vefat) : '<span class="muted">—</span>') + '</td><td class="small ar">' + esc(p.rutbe) + '</td>' +
       '<td style="white-space:nowrap">' + kodlar(kd) + (P && P.kod.has('TKZ') ? '<span class="tag" title="Tehzîbü’l-Kemâl listesinde de var">Tehzîb</span>' : '') + (h ? ' <span class="small muted" title="HH’de bu kişiden/kişinin aldığı rivayet">HH ' + sayiTr(h.r) + '</span>' : '') + '</td></tr>';
@@ -5991,7 +5994,7 @@ function mervBolum(n, V, key, B) {
     const P = B.mervP.get(x), h = P && P.hh, diger = x.adlar.filter(a => a !== x.ad);
     return '<tr style="cursor:default"' + hkAttr(P, 'SC', x.n) + '><td data-v="' + esc(x.ad) + '">' + kisiAdBtn(P, x.ad) +
       (!hoca && x.rv.every(r => r.talebeMusannif) ? ' <span class="tag" title="Râvi senedin ilk halkası: eserin müellifi ondan bizzat rivayet ediyor">müellif</span>' : '') +
-      (diger.length ? '<div class="small muted ar">' + diger.slice(0, 3).map(esc).join(' · ') + '</div>' : '') + '</td>' +
+      (diger.length ? '<div class="ar ad-alt" title="' + esc(diger.join(' · ')) + '">' + diger.slice(0, 3).map(esc).join(' · ') + '</div>' : '') + '</td>' +
       '<td class="num" data-v="' + x.n + '">' + sayiTr(x.n) + '</td><td class="num" data-v="' + x.t + '">' + sayiTr(x.t) + '</td>' +
       '<td class="small ar">' + x.kaynaklar.slice(0, 3).map(esc).join('، ') + (x.kaynaklar.length > 3 ? ' +' + (x.kaynaklar.length - 3) : '') + '</td>' +
       '<td class="num" style="white-space:nowrap" data-v="' + (h ? h.r || 0 : -1) + '">' + (h ? sayiTr(h.r) + (h.rt != null ? ' <span class="small muted">/ ' + sayiTr(h.rt) + '</span>' : '') : '<span class="muted">—</span>') + '</td>' +
