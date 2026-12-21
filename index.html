@@ -6,7 +6,7 @@
 <title>Cerh-Taʿdîl · Kaynak Kontrolü</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self' https://api.github.com https://generativelanguage.googleapis.com; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="generator" content="cerh-tadil/build.py CTX 2.0.0">
-<meta name="cerh-motor" content="21ec3725c9b78a5a">
+<meta name="cerh-motor" content="37bf0f8d326f9eaa">
 <style>
 /* =========================================================
    Cerh-Ta‘dîl · Kaynak Kontrolü — arayüz stilleri
@@ -11003,10 +11003,17 @@ const RAPOR = (() => {
   // Yazılı ad münekkit listesinde birebir varsa kanonik adı («الدارقطني» → الدارقطني); yoksa boş
   function CTX_CRITIC_ADI(w) { const x = ALIASES.find(y => y.a === w); return x && !CR[x.canon].group ? x.canon : ''; }
   function findMarkers(n, conv) {
+    n = n.replace(/\[([^\]\n]{1,40})\]/g, (w, x) => /^\s*(?:و|ف|ثم\s+)?(?:قال|قالت|قالا|قلت|يعني|ثنا|حدثنا|اخبرنا|عن)\s*$/.test(x) ? ' '.repeat(w.length) : ' ' + x + ' ').replace(/[\[\]]/g, ' ');   // neşrin köşeli parantezi adı bölmesin: «قال صالح [بن محمد] جزرة», «قاله [الأزدي، و] العقيلي» (denetim, 21.12.2026)
     const out = []; MARK.lastIndex = 0; let m;
     while ((m = MARK.exec(n))) {
       const verb = m[1], vEnd = m.index + m[0].length, pre = m[0].length > verb.length ? m[0][0] : '';
       const base = { pos: m.index, end: vEnd, verb };
+      // arkadan atıf (denetim, 21.12.2026): «يغرب كذا قال ابن حبان في الثقات», «ربما خالف. هكذا قال ابن حبان», «لا يتابع على حديثه كذا ذكره العقيلي»
+      // («وكذا قال أبو حاتم: …» iki noktayla ileriye bakar, ona dokunulmaz)
+      if ((verb === 'قال' || verb === 'ذكره') && !pre && /(?:^|[\s،,.])(?:كذا|هكذا)\s*$/.test(n.slice(Math.max(0, m.index - 8), m.index))) {
+        const r = parseNames(n, vEnd, conv, 1);
+        if (r.names.length && /^\s*(?:في\s|[.،,\n(]|$)/.test(n.slice(r.end, r.end + 4))) out.push({ pos: m.index + 1, end: r.end, verb, type: 'post', names: r.names });   // (pos +1: aynı konumdaki tekrar ayıklamasına takılmasın) ileriye bakan işaret de durur («كذا ذكره الدارقطني … وضعفهما»)
+      }
       if (/^(حدثنا|حدثني|اخبرنا|اخبرني|ثنا|انبانا)$/.test(verb)) { out.push(Object.assign(base, { type: 'isnad' })); continue; }
       if (verb === 'قيل' && !/^\s*ل(?!ه(?![\u0621-\u064A])|ها(?![\u0621-\u064A]))[\u0621-\u064A]{3,}/.test(n.slice(vEnd, vEnd + 20))) continue;   // «قيل لفلان: … قال» dışında «قيل» işaret değildir (23.10.2026)
       if (verb === 'قلت' || verb === 'قيل') {
@@ -11055,9 +11062,14 @@ const RAPOR = (() => {
       if (verb === 'قاله') {
         if (/(?:الذي|التي|ما|كما|لما|بما)\s*$/.test(n.slice(Math.max(0, m.index - 8), m.index))) continue;   // «هذا الذي قاله ابن معين»: göndermedir (İbn Adî’nin kendi sözü öncesindedir)
         const r = parseNames(n, p, conv); if (r.names.length) { out.push(Object.assign(base, { type: 'post', names: r.names, end: r.end })); continue; }
+        // «قاله في المغني / الميزان / الديوان»: ez-Zehebî’nin eseri (Fettenî, Kānûn) (denetim, 21.12.2026)
+        const ez = /^\s*في\s+(?:ال)?(?:مغني|ميزان|ميزانه|ديوان|كاشف)(?![\u0621-\u064A])/.exec(n.slice(p, p + 20));
+        if (ez) { out.push(Object.assign(base, { type: 'post', names: [{ canon: 'الذهبي', written: ez[0].trim() }], end: p + ez[0].length })); continue; }
         // listede olmayan kişi: «ليس بالمرضي، قاله الحسن بن علي بن عمرو الزهري الحافظ.» (cümle sonuna kadar, en çok 9 kelime)
         const u = /^\s*((?:الحافظ\s+)?(?:[\u0621-\u064A]+\s+){0,8}?[\u0621-\u064A]+)\s*(?=[.،,\n[(]|$)/.exec(n.slice(p, p + 90));
-        if (u && !NOT_PERSON.test(u[1]) && !/^(?:في|عن|غير|ايضا|بعضهم|جماعه)(?:\s|$)/.test(u[1])) out.push(Object.assign(base, { type: 'post', names: [{ canon: adTam(u[1]) || '', written: u[1] }], end: p + u[0].length }));
+        // «قاله بن مندة» (elifsiz «بن»), «قاله الحافظ صلاح الدين العلائي» (unvan ve lakapla: son kelime bilinen münekkitse o)
+        const tamAd = w => (w = w.replace(/\s+في(?:\s.*)?$/, ''), adTam(w) || (/^بن\s/.test(w) && adTam('ا' + w)) || adTam(w.replace(/^الحافظ\s+/, '')) || (/\s/.test(w) && /^ال\S{3,}$/.test(w.split(/\s+/).pop()) && adTam(w.split(/\s+/).pop())) || '');
+        if (u && !NOT_PERSON.test(u[1]) && !/^(?:في|عن|غير|ايضا|بعضهم|جماعه)(?:\s|$)/.test(u[1])) out.push(Object.assign(base, { type: 'post', names: [{ canon: tamAd(u[1]), written: u[1] }], end: p + u[0].length }));
         continue;
       }
       if (/^(ذكره|اورده|شهدت|نقل)$/.test(verb)) {
@@ -11167,11 +11179,19 @@ const RAPOR = (() => {
     }
     // «ولفظ أبي حاتم:», «وبقية كلام ابن حبان:»: sözün sahibi adı geçen münekkittir
     // (21.12.2026: «وتتمة كلام / وأول كلام» de; iki nokta yoksa ya da ad ile iki nokta arasında «نقله النباتي», «بعد قوله» gibi bir ara söz varsa da)
-    const re3 = /(?<![\u0621-\u064A])(?:و|ف)?(?:لفظ|بقيه كلام|تتمه كلام|تمام كلام|اول كلام)\s+/g; let r3;
+    const re3 = /(?<![\u0621-\u064A])(?:و|ف)?(?:لفظ|عباره|بقيه كلام|تتمه كلام|تمام كلام|اول كلام)\s+/g; let r3;   // «وعبارة العقيلي:» (21.12.2026)
     while ((r3 = re3.exec(n))) {
       const r = parseNames(n, r3.index + r3[0].length, conv, 1); if (!r.names.length) continue;
       const ik = /^[^:.\n]{0,30}:/.exec(n.slice(r.end, r.end + 32));
       out.push({ pos: r3.index, end: ik ? r.end + ik[0].length : r.end, verb: 'قال', type: 'named', names: r.names, via: '' });
+    }
+    // «وهذا أخذه من كلام العقيلي ولفظه مجهول بالنقل», «نص أبو حاتم على أنه مجهول» (denetim, 21.12.2026)
+    const re3b = /(?<![\u0621-\u064A])(?:كلام|نص)\s+/g; let r3b;
+    while ((r3b = re3b.exec(n))) {
+      const r = parseNames(n, r3b.index + r3b[0].length, conv, 1); if (!r.names.length || r.names.some(x => !x.canon)) continue;
+      const t = /^\s*(?:و?لفظه\s*:?|علي\s+انه)\s*/.exec(n.slice(r.end, r.end + 14)); if (!t) continue;
+      if (/^نص/.test(r3b[0]) !== /انه/.test(t[0])) continue;
+      out.push({ pos: r3b.index, end: r.end + t[0].length, verb: 'قال', type: 'named', names: r.names, via: '' });
     }
     out.sort((a, b) => a.pos - b.pos || b.end - a.end);
     // İç içe işaretleri ayıkla (aynı konumdan başlayan tekrarlar)
@@ -11444,7 +11464,7 @@ const RAPOR = (() => {
       { let qi = pi; while (qi > 1 && !n.slice(paras[qi - 1], paras[qi]).trim()) qi--;   // araya giren boş satırlar atlanır («فقال:\n\nليس بثقة», 21.12.2026)
         if (qi > 0 && ps > 1 && /:\s*$/.test(n.slice(paras[qi - 1], paras[qi])) && !markers.some(mk => mk.pos >= ps && mk.pos < pos)) ps = paras[qi - 1]; }
       let last = null;
-      for (const mk of markers) { if (mk.pos >= pos) break; if (mk.pos >= ps && mk.end <= pos + 1) last = mk; }
+      for (const mk of markers) { if (mk.pos >= pos) break; if (mk.type === 'post' && mk.verb !== 'قاله') continue; if (mk.pos >= ps && mk.end <= pos + 1) last = mk; }   // «كذا قال/ذكره X» arkadan atfı kapsam işareti değildir; aynı yerdeki ileriye bakan işaret geçerlidir
       if (last && last.type === 'zaama' && /[،.؛]/.test(n.slice(last.end, pos))) last = null;   // “za‘ame X ennehû …” yalnız kendi cümleciğini kapsar
       return { mk: last, ps };
     }
@@ -11650,6 +11670,18 @@ const RAPOR = (() => {
           const ih = /^([^.\n]{0,70})[.،]?\s*سمعت ابن حماد (?:يذكره|يحكيه|يحكي به|يحكي|يقول|يذكر)\s+عن\s+/.exec(n.slice(c.end, c.end + 170));
           if (ih && !/(?:^|[\s،,])(?:و|ف)?(?:قال|قلت|حدثنا)(?![\u0621-\u064A])/.test(ih[1])) { const r = parseNames(n, c.end + ih[0].length, conv, 2); if (r.names.length && r.names.every(x => x.canon)) post = { names: r.names, pos: c.end, type: 'post', ih: true }; }
         }
+        // Sıbt / Fettenî: «… متهم، ليس بثقة. انتهى كلام الذهبي», «… فهو آفته. انتهى لفظ الميزان»: aktarılan söz, «انتهى»da adı geçenindir
+        // (yalnız lafızla «انتهى» arasında başka söz işareti yoksa; 21.12.2026)
+        if (!post && !mk) {
+          const ih = /انتهي\s+(?:كلام|لفظ)\s+/g; ih.lastIndex = c.end; const q = ih.exec(n);
+          if (q && q.index - c.end <= 260 && !markers.some(x => x.pos >= c.end && x.pos < q.index && x.type !== 'isnad')) {
+            const kz = /^(?:ال)?(?:ميزان|مغني|ديوان|كاشف)(?![\u0621-\u064A])/.exec(n.slice(q.index + q[0].length, q.index + q[0].length + 10));
+            if (kz) post = { names: [{ canon: 'الذهبي', written: kz[0] }], pos: q.index, type: 'post' };
+            else { const r = parseNames(n, q.index + q[0].length, conv, 1); if (r.names.length && r.names.every(x => x.canon)) post = { names: r.names, pos: q.index, type: 'post' }; }
+          }
+        }
+        // «قال أبو حاتم: لا أعرفه، قاله الحسيني»: aynı cümlede iki noktalı açık söz işareti varsa arkadan atıf nakledendir (denetim, 21.12.2026)
+        if (post && mk && mk.type === 'named' && mk.verb === 'قال' && mk.names.every(x => x.canon) && /:\s*$/.test(n.slice(mk.pos, mk.end)) && !/[.\n؟?:]/.test(n.slice(mk.end, c.start))) { t.reasons.push('Arkadan atıf (' + post.names.map(x => x.written).join('، ') + ') nakledendir; söz, iki noktalı işaretteki kişinindir.'); post = null; }
         if (post) { res.critics = post.names; res.basis = 'sonra-atıf'; t.reasons.push('Hükümden sonra gelen “qâlehû …” ile atfedildi.'); }
         else if (mk && (mk.type === 'named' || mk.type === 'zaama' || mk.type === 'mention')) {
           res.critics = mk.names; res.basis = mk.type === 'zaama' ? 'zeame' : 'işaret'; res.via = mk.via || '';
