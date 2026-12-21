@@ -6,7 +6,7 @@
 <title>Cerh-Taʿdîl · Kaynak Kontrolü</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self' https://api.github.com https://generativelanguage.googleapis.com; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="generator" content="cerh-tadil/build.py CTX 2.0.0">
-<meta name="cerh-motor" content="f997f75dd482ee60">
+<meta name="cerh-motor" content="21ec3725c9b78a5a">
 <style>
 /* =========================================================
    Cerh-Ta‘dîl · Kaynak Kontrolü — arayüz stilleri
@@ -11230,17 +11230,53 @@ const RAPOR = (() => {
     if (ters) y = -y;
     return { sb: y > 0 ? 'tercih+' : y < 0 ? 'tercih-' : 'tercih0', ile: kaZ ? '' : ile };
   }
+  // Adaş parantezi (denetim, 21.12.2026): Lisân/Tahrîr’de kayıt başında parantez içinde başka bir adaşın Mîzân maddesi aktarılır
+  // («• إبراهيم بن نافع المكي. (إبراهيم بن نافع الأموي. … قال أبو حاتم: لا أعرفه … قلت: فأما إبراهيم [المكي] …»). Parantezdeki ad
+  // kart adından farklıysa ve parantez içinde kartın ayırıcı adıyla «أما …» (ya da adın hemen ardından «لا النكري») geliyorsa,
+  // o noktaya kadarki hükümler parantezdeki öteki kişi hakkındadır.
+  let paK = null, paR = null;
+  function parenAdas(n, ntok) {
+    if (paK && paK[0] === n && paK[1] === ntok) return paR;
+    let r = null;
+    const m = /^[^()]{0,200}?\(\s*([^().،:\[\]]{4,90}?)\s*[.،:\[]/.exec(n);
+    if (m && ntok && ntok.size && !/^(?:و|ف)?(?:سالت|سئل|قال|قلت|سمعت|حدثنا|اخبرنا|روي|ذكر|كان|هو|في|عن)(?![\u0621-\u064A])/.test(m[1]) && m[1].split(/[^\u0621-\u064A]+/).some(t => ntok.has(t))) {
+      const ps = m.index + m[0].indexOf('('), pe0 = n.indexOf(')', ps), pe = pe0 < 0 ? n.length : pe0;
+      const pt = new Set(m[1].split(/[^\u0621-\u064A]+/).filter(Boolean));
+      const ptA = [...pt].filter(t => t.length > 2 && !STOP.has(t) && !/^(?:بن|ابن|ابو|ابي|ابا|عبد|الله)$/.test(t));
+      if (ptA.length >= 4 && ptA.every(t => ntok.has(t))) { paK = [n, ntok]; paR = null; return null; }   // parantezdeki uzun ad bütünüyle kartın adı: aynı kişi
+      const ayir = [...ntok].filter(t => t.length > 2 && !pt.has(t) && !STOP.has(t));
+      // «(الحسن بن فلان العرني. … فأما الحسن بن عبد الله العرني»: parantezdeki ad «فلان»lı ise ayırıcı ad, «أما»dan sonra kartın tam adıdır
+      // kartın kendisi «فلان»lı adsa parantez odur
+      if (pt.has('فلان') && ayir.length) { const re = /(?:^|[\s،.:])(?:ف|و)?اما\s*:?\s*([^،.]{0,70})/g, seg = n.slice(ps, pe); let q;
+        while ((q = re.exec(seg))) if (!/فلان/.test(q[1]) && q[1].split(/\s+/).filter(t => ntok.has(t)).length >= 2) { r = { s: ps, e: ps + q.index, who: m[1].trim() }; break; } }
+      if (ayir.length && !r) {
+        const seg = n.slice(ps, pe), re = /(?:^|[\s،.:])(?:ف|و)?اما\s*:?\s*([^،.]{0,70})/g; let q, P = -1;
+        while ((q = re.exec(seg))) if (ayir.some(t => q[1].split(/\s+/).includes(t))) { P = ps + q.index; break; }
+        if (P < 0 && new RegExp('^[^.]{0,120}?\\sلا\\s+(?:' + ayir.join('|') + ')(?:\\s|[.،])|(?:^|\\s)(?:و)?(?:ما|ليس)\\s+هو\\s+ب?(?:' + ayir.join('|') + ')(?:\\s|[.،])').test(seg)) P = pe;
+        // kart parantezde «أما»dan önce bütün ayırıcı adlarıyla anılıyorsa («وكذا عبد العزيز بن سلمة شيخ … مجهول») kural uygulanmaz
+        if (P > 0) { const once = n.slice(m.index + m[0].length, P).split(/[^\u0621-\u064A]+/); if (!ayir.every(t => once.includes(t))) r = { s: ps, e: P, who: m[1].trim() }; }
+      }
+    }
+    paK = [n, ntok]; paR = r; return r;
+  }
   function targetCheck(n, segStart, start, end, e, ntok, prevEnd) {
     if (prevEnd && prevEnd > segStart && prevEnd <= start && !/[.\n]/.test(n.slice(prevEnd, start))) segStart = prevEnd;
+    { const pa = parenAdas(n, ntok); if (pa && start > pa.s && start < pa.e && !/^(?:و|ف)?(?:مجهولون|مجهولان|لا يعرفون|لا يعرفان|ضعيفان|ضعفاء|ثقات|ثقتان)/.test(n.slice(start, start + 12))) return { t: 'suspect', who: pa.who }; }   // çoğul hüküm kartı da kapsar
     // Hedef denetimi (15.11.2026): hükmün açıkça başka bir kişiye yöneldiği kalıplar
     { const pre = n.slice(Math.max(0, start - 110), start), adMi = w => { const k = w.trim().split(/\s+/).filter(x => !STOP.has(x)); return k.length >= 2 && (k.includes('بن') || k.includes('ابن') || /^(?:ابو|ابي|ابا)$/.test(k[0])) && !k.some(x => x !== 'بن' && x !== 'ابن' && ntok.has(x)); };
       // isnad tenkidi: «في إسناده أحمد بن عبد الرحمن وهو متروك», «وفي السند إليه ضرار بن صرد، وهو ضعيف», «فيه عمر بن صبح، وهو كذاب»
       let hm = /(?:في اسناده|في سنده|في السند(?: اليه)?|في الاسناد|في اسناد الحديث|(?:^|[\s،.])(?:و|ف|لكن )?فيه)\s+((?:[\u0621-\u064A]+\s*){2,7}?)[،,]?\s*(?:وهو|فانه|و|ف)\s*$/.exec(pre);
       if (hm && adMi(hm[1])) return { t: 'suspect', who: hm[1].trim() };
+      // senetteki başka râvi (denetim, 21.12.2026): «تفرد به عنه أحمد بن نصر الذارع، وهو متهم», «رواه عنه مسعدة بن اليسع، وهو متروك»,
+      // «وأيوب شيخه ساقط» («روى عنه فلان، وهو مجهول» ve «عن فلان، لا يدرى من ذا» kartın kendisi hakkındadır; dokunulmaz)
+      hm = /(?:^|[\s،.:])(?:رواه عنه|تفرد به عنه|حدث به عنه|الراوي(?: عن \S+)?)\s+((?:[\u0621-\u064A]+\s+){1,6}?[\u0621-\u064A]+)\s*[،,]\s*(?:وهو|فانه|وانه)\s*$/.exec(pre);
+      if (hm && /\s(?:بن|ابن|ولد)\s/.test(' ' + hm[1] + ' ') && adMi(hm[1].replace(/\sولد\s/, ' بن '))) return { t: 'suspect', who: hm[1].trim() };
+      hm = /(?:^|[\s،.])و?([\u0621-\u064A]{3,})\s+(?:شيخه|تلميذه|راويه|الراوي عنه)\s*$/.exec(pre);
+      if (hm && !ntok.has(hm[1]) && !STOP.has(hm[1])) return { t: 'suspect', who: hm[1] };
       // adaş ayrımı: «أما محمد بن الفرات شيخ مسلم بن إبراهيم، فوثقه أبو داود», «وليس هو فلان، ذاك ثقة»
       hm = /(?:^|[\s،.])(?:و|ف)?اما\s+((?:[\u0621-\u064A]+\s*){3,12}?)[،,]?\s*ف$/.exec(pre);
-      if (hm && /(?:^|\s)(?:شيخ|صاحب|الذي|الراوي)\s/.test(hm[1])) return { t: 'suspect', who: hm[1].trim() };
-      if (/(?:^|[\s،.])(?:و|ف)?(?:ذاك|ذلك)\s+$/.test(pre.slice(-8)) && /ليس\s+(?:هو|هذا|ب)/.test(pre)) return { t: 'suspect', who: 'ذاك' };
+      if (hm && /(?:^|\s)(?:شيخ|صاحب|الذي|الراوي)\s/.test(hm[1]) && hm[1].split(/\s+/).filter(t => ntok.has(t)).length < 2) return { t: 'suspect', who: hm[1].trim() };   // «فأما الحسن بن عبد الله العرني صاحب ابن عباس فثقة»: kartın kendi adıysa hedef odur
+      if (/(?:^|[\s،.])(?:و|ف)?(?:ذاك|ذلك)\s+$/.test(pre.slice(-8)) && /ليس\s+(?:هو|هذا|ب)|(?:^|[\s،])و?ما\s+هو\s+ب/.test(pre)) return { t: 'suspect', who: 'ذاك' };   // «وما هو بالمعني، ذاك صدوق»
       // «أورده ابن عدي في ترجمة معلى بن ميمون أحد المتروكين», «من حديث محمد بن الفضل بن عطية أحد الكذابين»
       if (/^احد\s+ال/.test(n.slice(start, start + 8))) { hm = /(?:ترجمه|حديث|روايه|عن|من|طريق)\s+((?:[\u0621-\u064A]+\s*){2,7})$/.exec(pre.slice(-70)); if (hm && adMi(hm[1])) return { t: 'suspect', who: hm[1].trim() }; }
       // «حدث عنه أبو بكر وعثمان … وغيرهم من ثقات الناس»: lafız sayılan talebeler hakkındadır
@@ -11740,7 +11776,7 @@ const RAPOR = (() => {
       }
       // Hedef kontrolü
       const tc = targetCheck(n, sc.mk ? sc.mk.end : sc.ps, c.start, c.end, e, ntok, prevTermEnd);
-      if (tc.t === 'implicit' && prevSuspect && prevTermEnd && !/[.\n:]/.test(n.slice(prevTermEnd, c.start)) && /^[\s،,]*و/.test(n.slice(prevTermEnd, c.start)) && !/(?:^|\s)(?:و|ف)?(?:قال|يقول|ذكر|زاد)(?![\u0621-\u064A])/.test(n.slice(prevTermEnd, c.start))) { tc.t = 'suspect'; tc.who = prevSuspect; }   // araya yeni söyleyen girince zincir kesilir
+      if (tc.t === 'implicit' && prevSuspect && prevTermEnd && !/[.\n:]/.test(n.slice(prevTermEnd, c.start)) && !/(?:^|\s)(?:ف|و)?اما\s/.test(n.slice(prevTermEnd, c.start)) && /^[\s،,]*و/.test(n.slice(prevTermEnd, c.start)) && !/(?:^|\s)(?:و|ف)?(?:قال|يقول|ذكر|زاد)(?![\u0621-\u064A])/.test(n.slice(prevTermEnd, c.start))) { tc.t = 'suspect'; tc.who = prevSuspect; }   // araya yeni söyleyen girince zincir kesilir
       prevSuspect = tc.t === 'suspect' ? tc.who : '';
       prevTermEnd = c.end;
       if (tc.t === 'suspect') { t.flags.push('hedef-şüpheli'); t.reasons.push('Hüküm başka bir kişi hakkında olabilir: “' + tc.who + '”.'); }
