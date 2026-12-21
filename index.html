@@ -6,7 +6,7 @@
 <title>Cerh-Taʿdîl · Kaynak Kontrolü</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self' https://api.github.com https://generativelanguage.googleapis.com; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="generator" content="cerh-tadil/build.py CTX 2.0.0">
-<meta name="cerh-motor" content="46883db01b25897e">
+<meta name="cerh-motor" content="f997f75dd482ee60">
 <style>
 /* =========================================================
    Cerh-Ta‘dîl · Kaynak Kontrolü — arayüz stilleri
@@ -3189,7 +3189,7 @@ function ckBolum(n, key, B) {
     '<div class="wrap"><table class="tbl" data-tid="ck-' + key + '"><thead><tr><th data-sk="t">' + (hoca ? 'Hoca' : 'Talebe') + '</th><th data-sk="n" class="num">Rivayet</th><th data-sk="n" class="num">Tekrarsız</th><th data-sk="n" class="num">Vefat</th><th data-sk="t">Rütbe (CK)</th><th>Kaynak</th></tr></thead><tbody>' +
     L.slice(0, MAX).map(satir).join('') + '</tbody></table></div>' + (L.length > MAX ? '<p class="small muted">İlk ' + MAX + ' kişi gösteriliyor (' + L.length + ').</p>' : '') +
     (hoca && kit ? fold('ck-kitap', 'Rivayetlerinin geçtiği kitaplar ' + kodlar(['CK']), '<div class="wrap"><table class="tbl" data-tid="ck-kitap"><thead><tr><th data-sk="t">Kitap</th><th data-sk="t">Müellif</th><th data-sk="n" class="num">Rivayet</th></tr></thead><tbody>' + kit + '</tbody></table></div>', false, (k.kitaplar || []).length + ' kitap') : '') +
-    '<p class="hint">' + kod('CK') + ' Cevâmi‘u’l-Kelim 4.5 (Offok / İslâmweb): sayılar programın ' + sayiTr(Object.keys(CKD.dizin.kitaplar || {}).length) + ' kitabındaki isnadlara göredir; bir zincirde râvinin ' + (hoca ? 'arkasındaki halka hocasıdır' : 'önündeki halka talebesidir') + '. “Tekrarsız”, hadisin tahrîc kümesine göre sayılır (aynı hadisin farklı kitaplardaki rivayetleri bir). ' +
+    '<p class="hint">' + kod('CK') + ' Cevâmi‘u’l-Kelim 4.5 (Offok / İslâmweb): sayılar programın ' + sayiTr(Object.keys(CKD.dizin.kitaplar || {}).length) + ' kitabındaki isnadlara göredir; bir zincirde râvinin ' + (hoca ? 'arkasındaki halka hocasıdır' : 'önündeki halka talebesidir') + '. “Tekrarsız”, hadisin tahrîc kümesine göre sayılır (aynı hadisin farklı kitaplardaki rivayetleri bir; programın «روى له» sütunu); tahrîc kümesine bağlanmamış hadis tekrarsıza girmez. ' +
     'Eşleşme: ' + esc((e.yontem || '').split('+').map(y => CK_YOL[y] || y).join(' + ')) + '. Aynı kişi HH listesinde ya da el-Câmi‘ metninde de varsa kodları yan yana yazılır.</p>';
 }
 // CK’nın isnadda kişi yerine tuttuğu özel kayıtlar
@@ -3649,7 +3649,7 @@ async function mervMarkdown() {
   L.push(...await kunyeMd(R.map(r => r[1])));
   if (S.mrvCk) {   // «CK rivayetlerini de ekle»: ayrı başlık altında, CK sekmesindeki süzgeçle (HH rivayetlerine karışmaz)
     await ckrDizin(); const ck = ckrId(n), x = ck != null ? await ckrMdSatirlar(ck, S.ckr, true) : null;
-    L.push('', '---', '', ...(x ? x.L : ['## Cevâmi‘u’l-Kelim rivayetleri (CK)', '', '_Bu râvinin CK eşleşmesi yok ya da belirsiz._', '']));
+    L.push('', '---', '', ...(x ? x.L : ['## Hadis kitaplarındaki rivayetleri (veri kaynağı: Cevâmi‘u’l-Kelim programı)', '', '_Bu râvinin Cevâmi‘u’l-Kelim eşleşmesi yok ya da belirsiz._', '']));
   }
   const ek = { kitap: '-k', hoca: '-h', hyer: '-hy-', talebe: '-t', tyer: '-ty-' };
   const dosya = 'rivayetler-HH' + st.hh + MRV_SUZ.filter(k => st[k]).map(k => ek[k] + mervDosyaAdi(st[k])).join('') + '.md';
@@ -3709,7 +3709,10 @@ function ckrEtiket(D, k, v) {
   if (k === 'hoca') return ckrKisiAd(D, v) || '— (zincirde hoca halkası yok)';
   return ckrKisiAd(D, v) || 'eserin müellifi (doğrudan)';
 }
-const ckrTekrarsiz = L => new Set(L.map(r => r[5] ? 'k' + r[5] : 'h' + r[0])).size;
+// Tekrarsız: tahrîc kümesi sayısı (programın «روى له» sayısı); kümeye bağlanmamış hadisler ayrıca sayılır (21.12.2026)
+const ckrTekrarsiz = L => new Set(L.filter(r => r[5]).map(r => r[5])).size;
+const ckrKumesiz = L => new Set(L.filter(r => !r[5]).map(r => r[0])).size;
+const ckrSayiMetni = (R, D) => sayiTr(R.length) + ' rivayet · ' + sayiTr(ckrTekrarsiz(R)) + ' tekrarsız hadis' + (ckrKumesiz(R) ? ' (+' + sayiTr(ckrKumesiz(R)) + ' tahrîc kümesine bağlanmamış hadis)' : '') + (R.length !== D.r.length ? ' · toplam ' + sayiTr(D.r.length) + ' rivayet' : '');
 function renderCkrTab(n) {
   const bas = '<div class="toolbar-inline"><h3 class="panel-title" style="margin:0">Cevâmi‘u’l-Kelim rivayetleri ' + kodlar(['CK']) + ' <span class="muted">HH rivayetlerinden ayrı</span></h3><span class="grow"></span></div>';
   if (!CKR.dizin) { ckrDizin().then(() => { if (S.tab === 'ckr' && NBYID[S.nid] === n) renderCenter(); }); return '<div class="pane">' + bas + '<div class="hint">' + (CKR.err ? 'CK rivayet dizini alınamadı: ' + esc(CKR.err) : ortakCfg() ? 'Yükleniyor…' : 'CK rivayetleri ortak kayıttan iner; giriş yapın ve ortak kaydı bağlayın.') + '</div></div>'; }
@@ -3730,12 +3733,12 @@ function ckrPanel() {
     return '<li class="mrv-li"><div class="small"><b class="ar">' + esc(k.ad) + '</b>' + (k.muellif ? ' <span class="muted ar">(' + esc(k.muellif) + ')</span>' : '') + ' · no ' + esc(r[2]) +
       ' · hocası: <span class="ar">' + esc(ckrEtiket(D, 'hoca', r[3])) + '</span> · talebesi: <span class="ar">' + esc(ckrEtiket(D, 'talebe', r[4])) + '</span></div>' +
       (m != null ? '<div class="ar mrv-metin">' + esc(m) + '</div>' : '<div class="hint">Metin yükleniyor…</div>') + '</li>'; };
-  return '<div id="ckr-panel" class="card mrv-panel"><div class="mrv-bas"><h3 class="panel-title" style="margin:0"><span class="ar">' + esc(me[1] || me[0] || '') + '</span> <span class="muted">CK #' + st.ck + ' · ' + sayiTr(R.length) + ' rivayet · ' + sayiTr(ckrTekrarsiz(R)) + ' tekrarsız' + (R.length !== D.r.length ? ' (toplam ' + sayiTr(D.r.length) + ')' : '') + '</span></h3>' +
+  return '<div id="ckr-panel" class="card mrv-panel"><div class="mrv-bas"><h3 class="panel-title" style="margin:0"><span class="ar">' + esc(me[1] || me[0] || '') + '</span> <span class="muted">CK #' + st.ck + ' · ' + ckrSayiMetni(R, D) + '</span></h3>' +
     '<span><button class="btn ghost sm" data-ckrmd title="Süzgeçteki bütün CK rivayetlerini metinleriyle Markdown dosyası olarak indir">⇩ Markdown</button></span></div>' +
     '<div class="mrv-sec">' + sec('Kitap', 'kitap') + sec('Hoca', 'hoca') + sec('Talebe', 'talebe') + '</div>' +
     '<ol class="mrv-liste">' + goster.map(satir).join('') + '</ol>' +
     (R.length > goster.length ? '<button class="btn ghost sm" data-ckrdaha>' + Math.min(50, R.length - goster.length) + ' rivayet daha göster (' + (R.length - goster.length) + ' kaldı)</button>' : '') +
-    '<p class="hint">Kaynak: Cevâmi‘u’l-Kelim 4.5 (Offok / İslâmweb). Hoca: zincirde râvinin arkasındaki halka; talebe: önündeki halka (ilk halkaysa eserin müellifi). Tekrarsız: tahrîc kümesi sayısı. Metin isnadıyla birliktedir. Bu rivayetler HH rivayetlerine ve sayılarına katılmaz.</p></div>';
+    '<p class="hint">Kaynak: Cevâmi‘u’l-Kelim 4.5 (Offok / İslâmweb). Hoca: zincirde râvinin arkasındaki halka; talebe: önündeki halka (ilk halkaysa eserin müellifi). Rivayet: bütün kitaplardaki isnadlar (aynı hadisin her kitaptaki rivayeti ayrı); tekrarsız hadis: tahrîc kümesi sayısı (programın «روى له» sütunu). Metin isnadıyla birliktedir. Bu rivayetler HH rivayetlerine ve sayılarına katılmaz.</p></div>';
 }
 function ckrYenile() { const el = $('ckr-panel'); if (!el || S.tab !== 'ckr') return; const t = document.createElement('div'); t.innerHTML = ckrPanel(); el.replaceWith(t.firstElementChild); }
 // CK rivayetleri Markdown satırları (sekmedeki süzgeçle); HH Markdown’ına eklenirken başlık düzeyi bir iner
@@ -3745,10 +3748,10 @@ async function ckrMdSatirlar(ck, st, alt) {
   await ckrPaketleri(R.map(r => r[0]));
   const h1 = alt ? '##' : '#', h2 = alt ? '###' : '##';
   const suz = CKR_SUZ.filter(k => st && st.ck === ck && st[k]).map(k => ({ kitap: 'kitap', hoca: 'hoca', talebe: 'talebe' })[k] + ': ' + ckrEtiket(D, k, String(st[k])));
-  const L = [h1 + ' Cevâmi‘u’l-Kelim rivayetleri (CK)', '', '- CK râvisi: ' + (me[1] || me[0] || '') + ' (CK #' + ck + ')', '- Süzgeç: ' + (suz.length ? suz.join(' · ') : 'yok (bütün rivayetler)'),
-    '- Rivayet: ' + R.length + ' · tekrarsız ' + ckrTekrarsiz(R) + (R.length !== D.r.length ? ' (toplam ' + D.r.length + ')' : ''), '- Kaynak: Cevâmi‘u’l-Kelim 4.5 (Offok / İslâmweb); HH rivayetlerinden ayrıdır, sayılarına katılmaz', ''];
+  const L = [h1 + ' Hadis kitaplarındaki rivayetleri (veri kaynağı: Cevâmi‘u’l-Kelim programı)', '', '- Not: Cevâmi‘u’l-Kelim bir hadis kitabı değil, hadis kitaplarını bir araya getiren veri tabanıdır (CK). Aşağıdaki kitap adları ve «hadis no» numaraları rivayetin geçtiği kitabın kendi numaralarıdır; CK’ya ait olan yalnız râvi kimliği ve tahrîc kümesi sayısıdır.', '- Râvinin programdaki adı: ' + (me[1] || me[0] || '') + ' (CK râvi kimliği ' + ck + ')', '- Süzgeç: ' + (suz.length ? suz.join(' · ') : 'yok (bütün rivayetler)'),
+    '- Rivayet: ' + R.length + ' (bütün kitaplardaki isnadlar; aynı hadisin her kitaptaki rivayeti ayrı sayılır)', '- Tekrarsız hadis: ' + ckrTekrarsiz(R) + ' (tahrîc kümesi; programın «روى له» sütunundaki sayı)' + (ckrKumesiz(R) ? ' · tahrîc kümesine bağlanmamış hadis: ' + ckrKumesiz(R) : ''), ...(R.length !== D.r.length ? ['- Toplam rivayet (süzgeçsiz): ' + D.r.length] : []), '- Kaynak: Cevâmi‘u’l-Kelim 4.5 (Offok / İslâmweb); HH rivayetlerinden ayrıdır, sayılarına katılmaz', ''];
   R.forEach((r, i) => { const k = ckrKitap(r[1]), m = ckrMetin(r[0]);
-    L.push(h2 + ' ' + (i + 1) + '. ' + k.ad + (k.muellif ? ' (' + k.muellif + ')' : '') + ' · no ' + r[2], '', '- Hocası: ' + ckrEtiket(D, 'hoca', r[3]) + ' · talebesi: ' + ckrEtiket(D, 'talebe', r[4]), '', '> ' + String(m || '(metin alınamadı)').replace(/\s*\n\s*/g, ' '), ''); });
+    L.push(h2 + ' ' + (i + 1) + '. ' + k.ad + (k.muellif ? ' (' + k.muellif + ')' : '') + ' · hadis no ' + r[2], '', '- Hocası: ' + ckrEtiket(D, 'hoca', r[3]) + ' · talebesi: ' + ckrEtiket(D, 'talebe', r[4]), '', '> ' + String(m || '(metin alınamadı)').replace(/\s*\n\s*/g, ' '), ''); });
   return { L, R, D };
 }
 async function ckrMarkdown() {
@@ -3757,7 +3760,7 @@ async function ckrMarkdown() {
   const x = await ckrMdSatirlar(st.ck, st, false); if (!x) { toast('CK rivayetleri alınamadı.', true); return; }
   const ad = n.effective.canonical_name || '';
   const dosya = 'ck-rivayetler-' + st.ck + CKR_SUZ.filter(k => st[k]).map(k => '-' + k[0] + st[k]).join('') + '.md';
-  download(dosya, ['# ' + ad + ' — Cevâmi‘u’l-Kelim rivayetleri', '', '- Râvi: ' + ad + ' (' + ravNo(n) + ')', '- Tarih: ' + new Date().toLocaleDateString('tr'), ''].concat(x.L.slice(1)).join('\n'), 'text/markdown;charset=utf-8'); logAct('dışa-aktarım', dosya, {});
+  download(dosya, ['# ' + ad + ' — hadis kitaplarındaki rivayetleri', '', '- Veri kaynağı: Cevâmi‘u’l-Kelim programı (CK)', '- Râvi: ' + ad + ' (' + ravNo(n) + ')', '- Tarih: ' + new Date().toLocaleDateString('tr'), ''].concat(x.L.slice(1)).join('\n'), 'text/markdown;charset=utf-8'); logAct('dışa-aktarım', dosya, {});
 }
 // Tablolar Markdown dosyası olarak: sayfadaki her tablonun (table.tbl[data-tid]) üstüne küçük bir düğme konur (23.10.2026)
 function mdHucre(td) { return (td.tagName === 'TH' ? td.textContent : td.innerText || td.textContent || '').replace(/\s*\n\s*/g, ' · ').replace(/\s+/g, ' ').replace(/\|/g, '\\|').trim(); }
@@ -10761,7 +10764,7 @@ const RAPOR = (() => {
      biçimi ayrıca bulunan lafızlar (ليس بثقه, لا يحتج به …) zaten o kayıtla eşleşir; bu kural yalnız kalanlar içindir.
      Olumsuzlanan ta‘dîl cerh olur (ثقه → “sika değil” 4, مامون → 4, صدوق → 3, يكتب حديثه → “hadisi yazılmaz” 3,
      öteki ta‘dîl → 2); olumsuzlanan cerh ve cehâlet cerhin reddidir (N). Lafız kimliği korunur (Lafız dizini). */
-  const NEG_PRE = /(?:^|[\s،:.؛(«"])(?:و|ف)?(?:ليس|ليست|لم|لا|غير|لغير|ما)\s+(?:(?:هو|هي|اراه|اظنه)\s+)?(?:(?:كان|يكن|يكون|تكن|نكن|اكن|نكون|اكون)\s+)?(?:(?:عندي|عندهم|عنده|عندنا)\s+)?(?:ب)?$/;
+  const NEG_PRE = /(?:^|[\s،:.؛(«"])(?:و|ف)?(?:ليس|ليست|لم|لا|غير|لغير|ما)\s+(?:(?:هو|هي|اراه|اظنه)\s+)?(?:ممن\s+)?(?:(?:كان|يكن|يكون|تكن|نكن|اكن|نكون|اكون)\s+)?(?:(?:عندي|عندهم|عنده|عندنا)\s+)?(?:ب)?$/;
   const NEG_REL = /(?:كثيرا|اول|منها|منه|حديثه|احاديثه|رواياته|عنه|عن|روي|يروي|عليه|بعض|في|كل|الي|علي|من|مثل|مع|كان|بعد|قبل|حين|عند)\s+ما\s+$/;
   // İlgi ya da şart cümleciği: «fî-mâ lem yuhâlif», «mâ lem yuhâlif», «men lem yechel» — hüküm değil (lafız sayılmaz)
   const NEG_SART = /(?:^|\s)(?:و|ف|ب|ا)?(?:فيما|بما|مما|ما|من|الا فيما)\s+(?:لم|لا)\s+(?:(?:يكن|كان)\s+)?$/;   // ilgi «mâ»: «kesîran mâ», «minhâ mâ», «revâ anhu mâ»
@@ -10782,11 +10785,16 @@ const RAPOR = (() => {
   // Dönüş: false (olumsuzlama yok) · true (tersine çevrilir) · 'dus' (ilgi/şart cümleciği ya da sahâbîlik: lafız düşer)
   function negated(n, c) {
     const e = c.e; if (!'TCJ'.includes(e.k) || /^(?:\(\?:)?(?:لا|ليس|لم|لن|ما|غير)(?: |\b)/.test(e.p)) return false;
-    const pre = n.slice(Math.max(0, c.start - 30), c.start);
-    // Uzak olumsuzlama (yalnız cerh/cehâlet için): «لم أر أحدا من أصحابنا تركه», «أشرف من أن يكذب», «لا أن جعفرا ضعيف»
+    const pre = n.slice(Math.max(0, c.start - 30), c.start).replace(/[()[\]]/g, ' ');   // «(غير) ثقة»: neşirdeki parantez olumsuzlamayı bozmasın (denetim, 21.12.2026)
+    // Uzak olumsuzlama: «لم أر أحدا من أصحابنا تركه», «وما علمت أحدا ضعفه», «لا أعلم أحدا تكلم فيه», «أشرف من أن يكذب», «لا أن جعفرا ضعيف»
+    // (21.12.2026: «و/ف» önekli ve «لا أعلم» de; ta‘dîlde «لم أعلم أحدا … رضيه» hüküm değildir, düşer)
+    const cl = n.slice(Math.max(0, c.start - 60), c.start).split(/[،.:؛\n]/).pop();
+    const uzak = /(?:^|\s)(?:و|ف)?(?:لم|ما|لا) (?:ار|اري|رايت|اسمع|سمعت|نر|نسمع|اعلم|علمت|اعرف|عرفت) احدا(?:\s|$)/.test(cl)
+      && !/(?:^|\s)(?:الا|إلا)\s/.test(cl.slice(cl.search(/احدا(?:\s|$)/))) && !/^[\s،,]*(?:الا|إلا)(?![\u0621-\u064A])/.test(n.slice(c.end, c.end + 12)) && !/^(?:الا|إلا)\s/.test(n.slice(c.start, c.start + 5));   // istisna: «لم أر أحدا … ضعفه إلا يحيى القطان» → hüküm istisna edilenin, olumsuz değil
+    if (e.k === 'T' && uzak) return 'dus';
+    if (e.k === 'T' && e.ih && /(?:^|\s)(?:و|ف)?(?:لم|ما) (?:اره|اجده|نره|نجده|يذكره)\s+$/.test(pre)) return 'dus';   // «لم أره في ثقات ابن حبان»: kayıt bulunamadı, tevsik değil
     if (e.k !== 'T') {
-      const cl = n.slice(Math.max(0, c.start - 60), c.start).split(/[،.:؛\n]/).pop();
-      if (/(?:^|\s)(?:لم|ما) (?:ار|رايت|اسمع|سمعت|نر|نسمع|اعلم|علمت) احدا(?:\s|$)/.test(cl) || /(?:اشرف|اجل|ارفع|اكبر|اعظم|اتقي|اورع|انبل) من ان\s*$/.test(pre) || /(?:^|\s)لا ان\s+\S+\s+$/.test(pre)) return true;
+      if (uzak || /(?:اشرف|اجل|ارفع|اكبر|اعظم|اتقي|اورع|انبل) من ان\s*$/.test(pre) || /(?:^|\s)لا ان\s+\S+\s+$/.test(pre)) return true;
     }
     if (!NEG_PRE.test(pre) || NEG_DIS.test(pre)) return false;
     if (NEG_SART.test(pre) && !/(?:^|[،:.؛\n]\s*|\s(?:و|ف))(?:ما|لم|لا)\s+(?:(?:يكن|كان)\s+)?$/.test(pre.replace(/(?:فيما|بما|مما|من)\s+(?=(?:لم|لا)\s)/, 'X '))) return 'dus';
@@ -10807,7 +10815,7 @@ const RAPOR = (() => {
     const src = e.p.replace(/^(ليس|ليست|لم يكن) /, '$1 (?:هو |هي )?(?:عندي |عندهم |عنده |عندنا )?(?:في (?:الحديث|الروايه) )?').replace(/ /g, '\\s+');
     // olumsuzluklar “fe-” ile de gelir (فلا يحتج به، فليس بشيء)
     // olumsuzluklar ve fiil kalıpları “fe-” ile de gelir (فلا يحتج به، فليس بشيء، فوهاه، فوثقه)
-    e.re = new RegExp('(?<![' + AL + '])(?:' + (/^(?:لا|ليس|لم|لن|ما) /.test(e.p) || e.v || e.plural ? 'و|ف' : 'و') + ')?(' + src + ')(?![' + AL + '])', 'g');
+    e.re = new RegExp('(?<![' + AL + '])(?:' + 'و|ف(?!يه|يما)' + ')?(' + src + ')(?![' + AL + '])', 'g');
     e.id = e.id || (e.k + e.lv + ':' + e.p.replace(/\(\?<\w+>/g, '(').slice(0, 40));
   }
 
@@ -11043,9 +11051,14 @@ const RAPOR = (() => {
         continue;
       }
       if (verb === 'انه') continue;
-      if (/^(قاله|نقله)$/.test(verb)) {
+      if (verb === 'نقله') continue;   // «قال النسائي: ليس بثقة، نقله ابن الجوزي»: nakledendir, söz sahibi değil (denetim, 21.12.2026)
+      if (verb === 'قاله') {
         if (/(?:الذي|التي|ما|كما|لما|بما)\s*$/.test(n.slice(Math.max(0, m.index - 8), m.index))) continue;   // «هذا الذي قاله ابن معين»: göndermedir (İbn Adî’nin kendi sözü öncesindedir)
-        const r = parseNames(n, p, conv); if (r.names.length) out.push(Object.assign(base, { type: 'post', names: r.names, end: r.end })); continue;
+        const r = parseNames(n, p, conv); if (r.names.length) { out.push(Object.assign(base, { type: 'post', names: r.names, end: r.end })); continue; }
+        // listede olmayan kişi: «ليس بالمرضي، قاله الحسن بن علي بن عمرو الزهري الحافظ.» (cümle sonuna kadar, en çok 9 kelime)
+        const u = /^\s*((?:الحافظ\s+)?(?:[\u0621-\u064A]+\s+){0,8}?[\u0621-\u064A]+)\s*(?=[.،,\n[(]|$)/.exec(n.slice(p, p + 90));
+        if (u && !NOT_PERSON.test(u[1]) && !/^(?:في|عن|غير|ايضا|بعضهم|جماعه)(?:\s|$)/.test(u[1])) out.push(Object.assign(base, { type: 'post', names: [{ canon: adTam(u[1]) || '', written: u[1] }], end: p + u[0].length }));
+        continue;
       }
       if (/^(ذكره|اورده|شهدت|نقل)$/.test(verb)) {
         const r = parseNames(n, p, conv, 1); if (r.names.length) out.push(Object.assign(base, { type: 'mention', names: r.names, end: r.end })); continue;
@@ -11053,6 +11066,7 @@ const RAPOR = (() => {
       // قال / سمعت / سالت / زعم / يقول
       const lm = /^\s*(?:لي|لنا|له|فيه|فيها)\s*(?=[\u0621-\u064A:])/.exec(n.slice(p, p + 8)); if (lm) p += lm[0].length;
       if (verb === 'سالت' || verb === 'سالته' || verb === 'سئل') {   // «سُئل يحيى بن معين عن فلان فقال:» → cevap verilen kişinin
+        if (verb === 'سئل') { const ah = /^\s*عن(?:ه|ها)\s+(?=[\u0621-\u064A])/.exec(n.slice(p, p + 8)); if (ah) p += ah[0].length; }   // «وسئل عنه أحمد فلم يحمده» → cevap veren Ahmed (21.12.2026)
         if (/^\s*ابي(?![\u0621-\u064A])/.test(n.slice(p, p + 6))) { const c = fatherOf(n, m.index); if (c) out.push(Object.assign(base, { type: 'named', names: [{ canon: c, written: 'أبي', start: p, end: p + 4 }], via: 'سألت أبي' })); continue; }
         const r = parseNames(n, p, conv, 1); if (r.names.length) out.push(Object.assign(base, { type: 'named', names: r.names, via: 'سألت' }));
         else { const u = /^\s*((?:ابا|ابو|ابي)\s+[\u0621-\u064A]+(?:\s+(?!عن\s)[\u0621-\u064A]+){1,7}?)\s+عن(?:ه|ها)?(?![\u0621-\u064A])/.exec(n.slice(p, p + 90)); if (u && /\s(?:بن|ابن)\s/.test(u[1])) out.push(Object.assign(base, { type: 'named', names: [{ canon: '', written: u[1] }], via: 'سألت' })); }   // listede olmayan kişi: «سألت أبا زرعة أحمد بن الحسين عنه»
@@ -11152,10 +11166,12 @@ const RAPOR = (() => {
       if (r2[3]) { const ad = r2[3].trim().replace(/^ل(?=[\u0621-\u064A])/, 'ال'), c = adTam(ad); if (c) out.push({ pos: r2.index, end: r2.index + r2[0].length, verb: 'قال', type: 'named', names: [{ canon: c, written: ad }], via: 'kitap' }); }   // «للنسائي» = ل + النسائي
     }
     // «ولفظ أبي حاتم:», «وبقية كلام ابن حبان:»: sözün sahibi adı geçen münekkittir
-    const re3 = /(?<![\u0621-\u064A])(?:و|ف)?(?:لفظ|وبقيه كلام|بقيه كلام|تمام كلام)\s+/g; let r3;
+    // (21.12.2026: «وتتمة كلام / وأول كلام» de; iki nokta yoksa ya da ad ile iki nokta arasında «نقله النباتي», «بعد قوله» gibi bir ara söz varsa da)
+    const re3 = /(?<![\u0621-\u064A])(?:و|ف)?(?:لفظ|بقيه كلام|تتمه كلام|تمام كلام|اول كلام)\s+/g; let r3;
     while ((r3 = re3.exec(n))) {
-      const r = parseNames(n, r3.index + r3[0].length, conv, 1);
-      if (r.names.length && /^\s*:/.test(n.slice(r.end, r.end + 3))) out.push({ pos: r3.index, end: n.indexOf(':', r.end) + 1, verb: 'قال', type: 'named', names: r.names, via: '' });
+      const r = parseNames(n, r3.index + r3[0].length, conv, 1); if (!r.names.length) continue;
+      const ik = /^[^:.\n]{0,30}:/.exec(n.slice(r.end, r.end + 32));
+      out.push({ pos: r3.index, end: ik ? r.end + ik[0].length : r.end, verb: 'قال', type: 'named', names: r.names, via: '' });
     }
     out.sort((a, b) => a.pos - b.pos || b.end - a.end);
     // İç içe işaretleri ayıkla (aynı konumdan başlayan tekrarlar)
@@ -11355,12 +11371,12 @@ const RAPOR = (() => {
       const ist = inIst(c.start);
       if (ist && e.k !== 'I') continue;                    // ıstılah tanımının içinde
       // “bas” lafızlar: yalnız cümle başında (metin başı, nokta, iki nokta, satır başı; virgülden sonra değil)
-      if (e.bas && !(c.start === 0 || /(?:^|[:.\n؛»"])\s*(?:و|ف)?$/.test(n.slice(Math.max(0, c.start - 4), c.start)))) continue;
+      if (e.bas && !(c.start === 0 || /(?:^|[:.\n؛»"\-–])\s*(?:و|ف)?$/.test(n.slice(Math.max(0, c.start - 4), c.start)))) continue;   // «موصلي، وحمصي - ثقتان» (tire, 21.12.2026)
       // “solo” lafızlar: iki nokta / virgül ile noktalama arasında tek başına durmalı
       if (e.solo) {
         const b = n.slice(Math.max(0, c.start - 4), c.start).replace(e.bukh ? /(?<=[\s،,.:])(?:و|ف)$/ : /$^/, '').slice(-3), a = n.slice(c.end, c.end + 2);   // «، ولا يصح»: Buhârî’nin kısa hükmünde bağlaç engel değildir
-        const lead = /(?:^|[:،.\n]\s*|^\s*)$/.test(b) || c.start === 0 || /(?:وهو|هو|كان)\s*$/.test(n.slice(Math.max(0, c.start - 6), c.start));
-        const trail = /^\s*(?:[.،,؛\n(]|$)/.test(a) || c.end >= limit;
+        const lead = /(?:^|[:،.\n\-–]\s*|^\s*)$/.test(b) || c.start === 0 || /(?:وهو|هو|كان)\s*$/.test(n.slice(Math.max(0, c.start - 6), c.start));
+        const trail = /^\s*(?:[.،,؛\n([)]|$)/.test(a) || c.end >= limit;   // «مجهولان [أي هو وفلان]», «- مجهولان» (21.12.2026)
         if (!(lead && trail)) continue;
       }
       // Buhârî’nin ed-Du‘afâ’sındaki kısa hükümler («منكر», «لم يصح», «لا يصح», «أحاديث مناكير»). Kullanıcı kararı (13.11.2026): lafız bağlamda
@@ -11389,7 +11405,8 @@ const RAPOR = (() => {
       let pi = paraOf(pos); let ps = paras[pi];
       while (pi > 0 && /^\s*ف(?:رايته|قلت|قال|قمت|ما)/.test(n.slice(ps, ps + 10)) && !markers.some(mk => mk.pos >= ps && mk.pos < pos && mk.type !== 'isnad' && mk.type !== 'anon')) { pi--; ps = paras[pi]; }
       // Bir önceki paragraf “:” ile bitiyorsa kapsam oraya uzar
-      while (pi > 0 && ps > 1 && /:\s*$/.test(n.slice(paras[pi - 1], ps - 1)) && !markers.some(mk => mk.pos >= ps && mk.pos < pos)) { ps = paras[paraOf(ps - 2)]; break; }
+      { let qi = pi; while (qi > 1 && !n.slice(paras[qi - 1], paras[qi]).trim()) qi--;   // araya giren boş satırlar atlanır («فقال:\n\nليس بثقة», 21.12.2026)
+        if (qi > 0 && ps > 1 && /:\s*$/.test(n.slice(paras[qi - 1], paras[qi])) && !markers.some(mk => mk.pos >= ps && mk.pos < pos)) ps = paras[qi - 1]; }
       let last = null;
       for (const mk of markers) { if (mk.pos >= pos) break; if (mk.pos >= ps && mk.end <= pos + 1) last = mk; }
       if (last && last.type === 'zaama' && /[،.؛]/.test(n.slice(last.end, pos))) last = null;   // “za‘ame X ennehû …” yalnız kendi cümleciğini kapsar
@@ -11566,7 +11583,8 @@ const RAPOR = (() => {
       }
       if (!res.critics.length && /^في\s*[«"“”»()]?\s*الثقات\s*[«"“”»()]?\s*لابن حبان/.test(n.slice(c.start, c.end))) { res.critics = [{ canon: 'ابن حبان', written: 'ابن حبان' }]; res.basis = 'fiil'; }
       // «وفي الثقات …», «من ثقات ابن حبان»: es-Sikât denince İbn Hibbân’ın kitabı kastedilir
-      if (e.ih && !(c.groups.cr || c.groups.cr2 || c.groups.cr3) && /(?:^|\s)(?:و)?(?:في|من)\s*(?:كتاب\s*|الطبقه \S+ من\s*)?[«"“”»()]?\s*(?:ال)?ثقات/.test(n.slice(c.start, c.end))) { res.critics = [{ canon: 'ابن حبان', written: 'الثقات' }]; res.basis = 'fiil'; t.reasons.push('“es-Sikât” → İbn Hibbân’ın kitabı.'); }
+      if (e.ih && !(c.groups.cr || c.groups.cr2 || c.groups.cr3) && /(?:^|\s)(?:و)?(?:في|من)\s*(?:كتاب\s*|الطبقه \S+ من\s*)?[«"“”»()]?\s*(?:ال)?ثقات/.test(n.slice(c.start, c.end))
+          && !/^\s*[«"“”»()]?\s*(?:ل)?(?:ال)?(?:عجلي|ابن خلفون|ابن شاهين|ابن قطلوبغا)(?![\u0621-\u064A])|^\s*[«"“”»()]?\s*ل(?:ابن خلفون|ابن شاهين|ابن قطلوبغا|لعجلي)/.test(n.slice(c.end, c.end + 24))) {   /* «ثقات العجلي», «الثقات لابن خلفون»: başka müellifin kitabı (denetim, 21.12.2026) */ res.critics = [{ canon: 'ابن حبان', written: 'الثقات' }]; res.basis = 'fiil'; t.reasons.push('“es-Sikât” → İbn Hibbân’ın kitabı.'); }
       if (!res.critics.length && e.plural) t.reasons.push('Çoğul fiil (âlimlere nispet); nakleden münekkit söz sahibi sayıldı.');
 
       // İşaret kapsamı
@@ -12869,6 +12887,12 @@ const RAPOR = (() => {
         if (x.p) {
           const p = CTX.nz(x.p), A = out.filter(s => CTX.nz(s.phrase || '').includes(p) && (!x.c || ayniKisi(s) || hedefte(s)));
           s = A.sort((a, b) => Math.abs(a.start - (x.s || 0)) - Math.abs(b.start - (x.s || 0)))[0];
+          if (s) { iz(x, 'lafiz'); return s; }
+          // Motor lafzın başındaki bitişik fâ/vâvı ya da kuyruğunu artık hükme katmıyorsa (21.12.2026): baştaki و/ف atılarak aranır;
+          // yine yoksa eski konumla örtüşen ve lafzı eski lafzın içinde kalan hüküm alınır
+          const p2 = p.replace(/^[وف]/, '');
+          const B = out.filter(s => (!x.c || ayniKisi(s) || hedefte(s)) && (CTX.nz(s.phrase || '').includes(p2) || (x.s != null && x.e != null && s.start < x.e && s.end > x.s && (s.phrase || '').length >= 3 && p.includes(CTX.nz(s.phrase || '')))));
+          s = B.sort((a, b) => Math.abs(a.start - (x.s || 0)) - Math.abs(b.start - (x.s || 0)))[0];
           if (s) { iz(x, 'lafiz'); return s; }
         }
         // Kaldırma ya da «sayılmaz» kararının hedefini motor artık hiç üretmiyorsa (lafız metinde duruyor, hüküm sayılmıyor) karar karşılanmıştır (12.11.2026)
