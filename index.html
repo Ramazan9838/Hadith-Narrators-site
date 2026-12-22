@@ -4159,11 +4159,11 @@ const hhSozSahibi = x => {
 function hhAyikla(sc, hh) {
   if (!hh.length) return hh;
   const out = [];
-  // el-Câmi‘ adayları bir kez hazırlanır: «hhs:» işaretli elle kayıtlar (söz → ilk uygun kayıt) ve münekkite göre HH-esas dışı olmayanlar
+  // el-Câmi‘ adayları bir kez hazırlanır: «hhs:» işaretli elle kayıtlar (söz → kayıtlar) ve münekkite göre HH-esas dışı olmayanlar
   const elleBy = new Map(), byC = new Map(), lafizBy = new Map();
   for (const x of sc) {
     if (x.origin === 'HH') continue;
-    for (const f of x.flags || []) if (f.startsWith('hhs:') && !elleBy.has(f) && rv(x)?.v !== 'no' && rv(x)?.v !== 'del') elleBy.set(f, x);
+    for (const f of x.flags || []) if (f.startsWith('hhs:') && rv(x)?.v !== 'no' && rv(x)?.v !== 'del') { let l = elleBy.get(f); if (!l) elleBy.set(f, l = []); l.push(x); }
     // «hhl:» (okunmuş çift sayım kararı, 22.12.2026): el-Câmi‘ kaydı bu HH sözündeki aynı lafızla tek hükümdür; sözün öteki hükümleri etkilenmez
     for (const f of x.flags || []) if (f.startsWith('hhl:') && x.counts && !hhEsasDisi(x) && rv(x)?.v !== 'no' && rv(x)?.v !== 'del') { let l = lafizBy.get(f); if (!l) lafizBy.set(f, l = []); l.push(x); }
     if (!hhEsasDisi(x)) { const k = hhSozSahibi(x); let l = byC.get(k); if (!l) byC.set(k, l = []); l.push(x); }
@@ -4174,8 +4174,10 @@ function hhAyikla(sc, hh) {
     const ayni = x => hhSozSahibi(x) === c && (h.critic || x.hhKod == null || h.hhKod == null || x.hhKod === h.hhKod) && gorus(x);   // aynı adlı iki ayrı HH kişisi (adaş) birleşmez
     // sahibi başka yazılmış kayıt eşlenmez (aynı sözde iki münekkit olabilir); sahiplerden biri yazılmamışsa lafız yeter
     const lafizAyni = x => { const k = hhSozSahibi(x); return (k === c || !k || !c) && (gorus(x) || (eKind(x) === h.kind && (!phKey(x) || (pk && (phKey(x).includes(pk) || pk.includes(phKey(x))))))); };
-    // Elle düzeltme kaydı (kaynak/elle) bu HH sözünden okunmuşsa («hhs:» işareti) aynı söz sayılır: elle okunan el-Câmi‘ hükmü sayılır, HH kopyası ayıklanır
-    const elle = elleBy.get('hhs:' + h.hhSoz);
+    // Elle düzeltme kaydı (kaynak/elle) bu HH sözünden okunmuşsa («hhs:» işareti) aynı söz sayılır: elle okunan el-Câmi‘ hükmü sayılır, HH kopyası ayıklanır;
+    // sözdeki başka münekkidin hükmü düşmez (düşen HH hükümleri okuması, kullanıcı onayı 22.12.2026)
+    const ayniSahip = x => { const k = hhSozSahibi(x); return !k || !c || k.replace('~', '') === c.replace('~', ''); };
+    const elle = (elleBy.get('hhs:' + h.hhSoz) || []).find(ayniSahip);
     let m = elle || (lafizBy.get('hhl:' + h.hhSoz) || []).find(lafizAyni) || (c ? (byC.get(c) || []).find(ayni) : null);   // önce el-Câmi‘, sonra HH’nin kendi tekrarları
     if (!m && c) {
       const i = out.findIndex(ayni);
