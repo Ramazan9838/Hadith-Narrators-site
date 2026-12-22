@@ -6,7 +6,7 @@
 <title>Cerh-Taʿdîl · Kaynak Kontrolü</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self' https://api.github.com https://generativelanguage.googleapis.com; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="generator" content="cerh-tadil/build.py CTX 2.0.0">
-<meta name="cerh-motor" content="8d9382b65a71c5b1">
+<meta name="cerh-motor" content="c6272a3d55b8e291">
 <style>
 /* =========================================================
    Cerh-Ta‘dîl · Kaynak Kontrolü — arayüz stilleri
@@ -10363,7 +10363,7 @@ const RAPOR = (() => {
   // — CERH —
   add('J', 1, 'cehalet', 'Pek tanınmış değil', 0.8, ['ليس بذاك (?:المعروف|المشهور)'], { nt: CJ + '“leyse bi-zâke’l-ma‘rûf / el-meşhûr” şöhret eksikliği bildirir (I, 598).' });
   add('C', 1, 'mubhem', 'Tanırsın da yadırgarsın da', 0.8, ['تعرف وتنكر'], { nt: CJ + 'râvinin hadisi bir doğru bir yanlış gelir, itkânı yoktur; mücmel bir telyîndir, derecesi öteki münekkitlerin sözüne bakılarak belirlenir (Yahyâ el-Kattân, İbn Mehdî, Buhârî, Ebû Hâtim; I, 601–602).' });
-  add('C', 1, 'mubhem', 'Hafif cerh', 0.85, ['فيه (?:ادني )?مقال', 'فيه ضعف', 'في حديثه ضعف', 'ليس بذاك(?: القوي)?', 'ليس بالقوي', 'ليس بقوي', 'ليس بالمتين', 'ليس بعمده', 'ليس بالمرضي', 'فيه خلف', 'طعنوا فيه', 'مطعون فيه', 'تكلموا فيه']);
+  add('C', 1, 'mubhem', 'Hafif cerh', 0.85, ['فيه (?:ادني )?مقال', 'فيه ضعف', 'في حديثه ضعف', 'ليس بذاك(?: القوي)?', 'ليس بالقوي', 'ليس بقوي', 'لم يكن بالقوي(?: في حديثه)?', 'ليس بالمتين', 'ليس بعمده', 'ليس بالمرضي', 'فيه خلف', 'طعنوا فيه', 'مطعون فيه', 'تكلموا فيه']);
   add('C', 1, 'mubhem', 'Hakkında konuşuldu', 0.75, ['تكلم فيه'], { v: true });
   // Gözden kaçan hükümler örneklemi (15.11.2026): sözlükte bulunmayan yaygın biçimler
   add('C', 1, 'mubhem', 'Hakkında konuşulmuş (mütekellemün fîh)', 0.8, ['متكلم فيه']);
@@ -10643,7 +10643,7 @@ const RAPOR = (() => {
 
   add('C', 1, 'mubhem', 'Za‘îf sayıldı (du‘‘ife)', 0.6, ['ضعف'], { solo: true, nt: LM + 'edilgen “du‘‘ife” kesin olmayan, hafif bir tazîfe işaret eder (telyîne yakın).' });
   add('C', 1, 'mubhem', 'Hafif za‘f', 0.85, ['ضعف قليلا', 'ضعف لذلك', 'ضعف (?:روايته|حديثه)', 'يستضعف', 'فيه ' + SHAY, 'فيه كلام', 'يتكلمون فيه', 'يعرف وينكر', 'الي (?:الضعف|اللين) ما هو', 'غيره اوثق منه'], { nt: LM + 'telyîn lafızları (“fîhi şey’”, “fîhi kelâm” = fîhi makâl; “ilâ’d-da‘fi mâ hüve” za‘fa yakın).' });
-  add('C', 1, 'suhifz', 'Hâfız değil / mutkın değil', 0.8, ['لم يكن بالحافظ', 'كان لا يحفظ', 'ليس من اهل الحفظ', 'ليس (?:بالمتقن|بمتقن)', 'لم يكن بالقوي(?: في حديثه)?', 'يحتاج الي دعامه'], { nt: LM + 'zabt zaafı; Ahmed’in “leyse min ehli’l-hıfz”ı bazen hıfzın genişliğini kasteder.' });
+  add('C', 1, 'suhifz', 'Hâfız değil / mutkın değil', 0.8, ['لم يكن بالحافظ', 'كان لا يحفظ', 'ليس من اهل الحفظ', 'ليس (?:بالمتقن|بمتقن)', 'يحتاج الي دعامه'], { nt: LM + 'zabt zaafı; Ahmed’in “leyse min ehli’l-hıfz”ı bazen hıfzın genişliğini kasteder.' });
   add('C', 1, 'muhalefe', 'Garîb rivayet eder (yuğrib)', 0.7, ['يغرب', 'ربما اغرب'], { nt: LM + 'tevsikle birlikte söylendiğinde râvinin itkân ehlinden olmadığını bildirir.' });
   add('C', 1, 'gaflet', 'Hâtıbu leyl (ayırt etmeden toplar)', 0.8, ['حاطب ليل'], { nt: LM + 'herkesten rivayet eden, seçmeyen râvi; itkânsızlık emaresi.' });
   add('C', 1, 'tedlis', 'Tesviye tedlîsi', 0.8, ['يسوي (?:الاسناد|الاسانيد)', 'كان يسوي']);
