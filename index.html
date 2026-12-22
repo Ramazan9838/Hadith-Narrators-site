@@ -6,7 +6,7 @@
 <title>Cerh-Taʿdîl · Kaynak Kontrolü</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self' https://api.github.com https://generativelanguage.googleapis.com; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="generator" content="cerh-tadil/build.py CTX 2.0.0">
-<meta name="cerh-motor" content="aacd0c2588fd9321">
+<meta name="cerh-motor" content="8c6d08d4ba565a79">
 <style>
 /* =========================================================
    Cerh-Ta‘dîl · Kaynak Kontrolü — arayüz stilleri
@@ -4148,22 +4148,35 @@ function hhSts(vol, seq, n, pkg) {
 }
 // Çiftlemeyi önle: aynı münekkitin aynı hükmü (aynı tür; lafız takımı aynı ya da biri ötekini kapsıyor — “görüş” ölçütü) el-Câmi‘de
 // zaten varsa HH sözü ayrı hüküm sayılmaz; el-Câmi‘ hükmüne “HH’de de” olarak işlenir (s.hhAyni), ekranda o satırda SC HH kodu çıkar.
+// Söz sahibi anahtarı: listedeki münekkit kanonik adıyla, listede olmayan kişi yazılı adıyla karşılaştırılır (kullanıcı onayı 22.12.2026);
+// adı verilmeyen sahipler («غيره», «بعضهم», «الناس») aynı kişi sayılmaz
+const HH_MUBHEM = /^(?:و?غير|بعض|جماع|الجماع|الناس|ناس|رجل|الرجل|اخر|اخرون|الاخر|قيل|الحفاظ|حفاظ|اصحاب|اهل|قوم|غير واحد|الائمه|العلماء|من |قلت|ابي$|ابيه$|ابوه$|جده$|عمي)/;
+const hhSozSahibi = x => {
+  const c = eCritic(x); if (c) return c;
+  const w = nz(x.critic_written || '').replace(/[^ء-ي ]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^ابا /, 'ابو ');
+  return w.length > 2 && !HH_MUBHEM.test(w) ? '~' + w : '';
+};
 function hhAyikla(sc, hh) {
   if (!hh.length) return hh;
   const out = [];
   // el-Câmi‘ adayları bir kez hazırlanır: «hhs:» işaretli elle kayıtlar (söz → ilk uygun kayıt) ve münekkite göre HH-esas dışı olmayanlar
-  const elleBy = new Map(), byC = new Map();
+  const elleBy = new Map(), byC = new Map(), lafizBy = new Map();
   for (const x of sc) {
     if (x.origin === 'HH') continue;
     for (const f of x.flags || []) if (f.startsWith('hhs:') && !elleBy.has(f) && rv(x)?.v !== 'no' && rv(x)?.v !== 'del') elleBy.set(f, x);
-    if (!hhEsasDisi(x)) { const k = eCritic(x); let l = byC.get(k); if (!l) byC.set(k, l = []); l.push(x); }
+    // «hhl:» (okunmuş çift sayım kararı, 22.12.2026): el-Câmi‘ kaydı bu HH sözündeki aynı lafızla tek hükümdür; sözün öteki hükümleri etkilenmez
+    for (const f of x.flags || []) if (f.startsWith('hhl:') && x.counts && !hhEsasDisi(x) && rv(x)?.v !== 'no' && rv(x)?.v !== 'del') { let l = lafizBy.get(f); if (!l) lafizBy.set(f, l = []); l.push(x); }
+    if (!hhEsasDisi(x)) { const k = hhSozSahibi(x); let l = byC.get(k); if (!l) byC.set(k, l = []); l.push(x); }
   }
   for (const h of hh) {
-    const c = h.critic, T = termSet(h), pk = phKey(h);
-    const ayni = x => eCritic(x) === c && eKind(x) === h.kind && ((T.size && termSet(x).size && (subOf(T, termSet(x)) || subOf(termSet(x), T))) || (pk && phKey(x) === pk));
+    const c = hhSozSahibi(h), T = termSet(h), pk = phKey(h);
+    const gorus = x => eKind(x) === h.kind && ((T.size && termSet(x).size && (subOf(T, termSet(x)) || subOf(termSet(x), T))) || (pk && phKey(x) === pk));
+    const ayni = x => hhSozSahibi(x) === c && (h.critic || x.hhKod == null || h.hhKod == null || x.hhKod === h.hhKod) && gorus(x);   // aynı adlı iki ayrı HH kişisi (adaş) birleşmez
+    // sahibi başka yazılmış kayıt eşlenmez (aynı sözde iki münekkit olabilir); sahiplerden biri yazılmamışsa lafız yeter
+    const lafizAyni = x => { const k = hhSozSahibi(x); return (k === c || !k || !c) && (gorus(x) || (eKind(x) === h.kind && (!phKey(x) || (pk && (phKey(x).includes(pk) || pk.includes(phKey(x))))))); };
     // Elle düzeltme kaydı (kaynak/elle) bu HH sözünden okunmuşsa («hhs:» işareti) aynı söz sayılır: elle okunan el-Câmi‘ hükmü sayılır, HH kopyası ayıklanır
     const elle = elleBy.get('hhs:' + h.hhSoz);
-    let m = elle || (c ? (byC.get(c) || []).find(ayni) : null);   // önce el-Câmi‘, sonra HH’nin kendi tekrarları
+    let m = elle || (lafizBy.get('hhl:' + h.hhSoz) || []).find(lafizAyni) || (c ? (byC.get(c) || []).find(ayni) : null);   // önce el-Câmi‘, sonra HH’nin kendi tekrarları
     if (!m && c) {
       const i = out.findIndex(ayni);
       // Aynı sözün iki okuması (motorun saymadığı ve HH sınıfından sayılan): sayılan kalır, sayılmayan onun tekrarı olur (15.11.2026)
@@ -7013,7 +7026,7 @@ function chunkSums(p) {
   if (L.sig !== corpusSig(p)) { SUMC.set(p.id, { L, m: null }); return null; }
   const R = revOf(p), by = new Map();
   const push = s => { let l = by.get(s.seq); if (!l) by.set(s.seq, l = []); l.push(s); };
-  for (const a of L.sts) { const s = { uid: a[0], seq: a[1], critic: a[2], kind: a[3], severity: a[4], tMax: a[5], cMax: a[6], counts: !!a[7], flags: a[8], mufassar: a[9], sebebs: a[10], phrase: a[11], terms: a[12].map(id => ({ id })), _R: R }; applyFix(s); push(s); }
+  for (const a of L.sts) { const s = { uid: a[0], seq: a[1], critic: a[2], critic_written: a[13] || a[2] || '', kind: a[3], severity: a[4], tMax: a[5], cMax: a[6], counts: !!a[7], flags: a[8], mufassar: a[9], sebebs: a[10], phrase: a[11], terms: a[12].map(id => ({ id })), _R: R }; applyFix(s); push(s); }
   for (const row of L.rows) for (const h of hhAyikla(by.get(row[0]) || [], hhSts(p.vol, row[0], { id: nidOf(p, row[0]), source_sequence: row[0], effective: { canonical_name: row[2] } }, p.id))) push(Object.assign({}, h, { seq: row[0] }));   // HH hükümleri (ayıklanmış)
   for (const a of R.added) {
     const r = IDXNID.get(nidOfBlock(p, a.block_id)); if (!r || r.p.id !== p.id) continue;
@@ -13001,7 +13014,7 @@ const RAPOR = (() => {
   /* Elle düzeltme (kaynak/elle/duzeltme.json; gizli depo): HH denetiminde tek tek okunup motorun yanlış ya da eksik bulduğu hükümler.
      Kayıt râvi (cilt-sıra) ve blok sırasıyla bağlanır; yalnız o hükmü değiştirir, motorun kurallarına dokunmaz.
      a: 'ekle' (lafız p metinde aranır; cr münekkit, k tür, lv mertebe, sb sebep) · 'duzelt' (s/e/c ile bulunan hükmün münekkiti
-     ya da türü) · 'kaldir'. Sayıma girer (kullanıcı kararı, 21.10.2026); araştırmacının kendi kararı (✓ ✗ ✎) her zaman öndedir. */
+     ya da türü) · 'kaldir'. hh / hl: aynı sözün HH numarası (hh sözün bütünü, hl yalnız aynı lafız; app.js hhAyikla). Sayıma girer (kullanıcı kararı, 21.10.2026); araştırmacının kendi kararı (✓ ✗ ✎) her zaman öndedir. */
   let ELLE = null;
   function setElle(d) { ELLE = d && d.kayitlar ? d : null; }
   // Toparlama 5 (23.10.2026): eşleşen HH kaydından gelen vefatı yanlış olan râviler (kimlik eşleşmesi hatalı); anahtar cilt-sıra
@@ -13118,7 +13131,7 @@ const RAPOR = (() => {
         // el-İktifâ (kullanıcı onayı 23.10.2026): kaynak müellifi, kayıt türü, nispet gerekçesi ve güven ayrı alanlarda
         if (x.kaynak === 'iktifa') { s.kaynak_muellifi = x.km || ''; s.kayit_turu = x.kt || ''; s.nispet_gerekce = x.nt || ''; s.nispet_guven = x.gv || ''; }
         const kalanBelirsiz = x.kaynak && !x.cr && !x.cw && !x.bos;
-        s.flags = (s.flags || []).filter(f => f !== 'hedef-şüpheli' && (kalanBelirsiz || f !== 'söz-sahibi-belirsiz') && !(x.rf || []).includes(f)).concat('elle', x.hh ? ['hhs:' + x.hh] : [], x.fl ? [].concat(x.fl) : []);
+        s.flags = (s.flags || []).filter(f => f !== 'hedef-şüpheli' && (kalanBelirsiz || f !== 'söz-sahibi-belirsiz') && !(x.rf || []).includes(f)).concat('elle', x.hh ? ['hhs:' + x.hh] : [], x.hl ? [].concat(x.hl).map(q => 'hhl:' + q) : [], x.fl ? [].concat(x.fl) : []);
         if (x.kaynak === 't5' && x.cr === undefined && x.cw === undefined && x.amb === false) s.critic_ambiguous = false;   // söz sahibi doğru, yalnız “münekkit?” kalkar
         s.reasons = (s.reasons || []).concat(not); if (!kalanBelirsiz) s.confidence = Math.max(s.confidence || 0, x.gv === 'orta' ? 0.75 : 0.9);
         s.counts = x.say === false ? false : !s.shii && !s.question && 'TCJKN'.includes(s.kind) && !((s.flags || []).includes('mukayyed') && 'CJ'.includes(s.kind));
@@ -13132,7 +13145,7 @@ const RAPOR = (() => {
         const st = { key: (ids && ids.blockId != null ? 'b' + ids.blockId + '-' : '') + 'e' + i, block_id: ids && ids.blockId, narrator_id: ids && ids.narratorId,
           start: i, end: e, nstart: i, nend: e, phrase: x.p, context: text.slice(a, z < 0 ? text.length : z).trim(), shii: false,
           critic_written: '', basis: 'elle-hh', transmission: 'Doğrudan', transmitter: x.ak || '', formula: '', chain: '', target: 'explicit', target_who: '',
-          flags: ['elle'].concat(x.hh ? ['hhs:' + x.hh] : []), question: false, confidence: 0.95, reasons: [not], notes: [], terms: [], origin_elle: true };
+          flags: ['elle'].concat(x.hh ? ['hhs:' + x.hh] : [], x.hl ? [].concat(x.hl).map(q => 'hhl:' + q) : []), question: false, confidence: 0.95, reasons: [not], notes: [], terms: [], origin_elle: true };
         elleMunekkit(st, x.cr || ''); elleTur(st, x.k, x.lv, x.sb);
         if (!x.cr && x.cw) st.critic_written = x.cw;   // listede olmayan söz sahibi (gözden kaçan hükümler okuması, 15.11.2026)
         if (x.fl) st.flags = st.flags.concat(x.fl);
