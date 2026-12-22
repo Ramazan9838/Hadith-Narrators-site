@@ -6,7 +6,7 @@
 <title>Cerh-Taʿdîl · Kaynak Kontrolü</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self' https://api.github.com https://generativelanguage.googleapis.com; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="generator" content="cerh-tadil/build.py CTX 2.0.0">
-<meta name="cerh-motor" content="e6f3bca8d213b65b">
+<meta name="cerh-motor" content="aacd0c2588fd9321">
 <style>
 /* =========================================================
    Cerh-Ta‘dîl · Kaynak Kontrolü — arayüz stilleri
@@ -11097,7 +11097,7 @@ const RAPOR = (() => {
       // («وكذا قال أبو حاتم: …» iki noktayla ileriye bakar, ona dokunulmaz)
       if ((verb === 'قال' || verb === 'ذكره') && !pre && /(?:^|[\s،,.])(?:كذا|هكذا)\s*$/.test(n.slice(Math.max(0, m.index - 8), m.index))) {
         const r = parseNames(n, vEnd, conv, 1);
-        if (r.names.length && /^\s*(?:في\s|[.،,\n(]|$)/.test(n.slice(r.end, r.end + 4))) out.push({ pos: m.index + 1, end: r.end, verb, type: 'post', names: r.names });   // (pos +1: aynı konumdaki tekrar ayıklamasına takılmasın) ileriye bakan işaret de durur («كذا ذكره الدارقطني … وضعفهما»)
+        if (r.names.length && /^\s*(?:في\s|[.،,\n(]|$)/.test(n.slice(r.end, r.end + 4))) out.push({ pos: m.index - (/(?:كذا|هكذا)\s*$/.exec(n.slice(Math.max(0, m.index - 8), m.index)) || [''])[0].length, end: r.end, verb, type: 'post', names: r.names });   // (pos +1: aynı konumdaki tekrar ayıklamasına takılmasın) ileriye bakan işaret de durur («كذا ذكره الدارقطني … وضعفهما»)
       }
       if (/^(حدثنا|حدثني|اخبرنا|اخبرني|ثنا|انبانا)$/.test(verb)) { out.push(Object.assign(base, { type: 'isnad' })); continue; }
       if (verb === 'قيل' && !/^\s*ل(?!ه(?![\u0621-\u064A])|ها(?![\u0621-\u064A]))[\u0621-\u064A]{3,}/.test(n.slice(vEnd, vEnd + 20))) continue;   // «قيل لفلان: … قال» dışında «قيل» işaret değildir (23.10.2026)
@@ -11150,6 +11150,9 @@ const RAPOR = (() => {
         // «قاله في المغني / الميزان / الديوان»: ez-Zehebî’nin eseri (Fettenî, Kānûn) (denetim, 21.12.2026)
         const ez = /^\s*في\s+(?:ال)?(?:مغني|ميزان|ميزانه|ديوان|كاشف)(?![\u0621-\u064A])/.exec(n.slice(p, p + 20));
         if (ez) { out.push(Object.assign(base, { type: 'post', names: [{ canon: 'الذهبي', written: ez[0].trim() }], end: p + ez[0].length })); continue; }
+        // «ربما أخطأ، قاله في «الثقات»»: İbn Hibbân’ın eseri (Tahrîru Lisâni’l-Mîzân; 22.12.2026)
+        const es = /^\s*في\s+[«"]?الثقات[»"]?(?!\s+ل)/.exec(n.slice(p, p + 20));
+        if (es) { out.push(Object.assign(base, { type: 'post', names: [{ canon: 'ابن حبان', written: es[0].trim() }], end: p + es[0].length })); continue; }
         // listede olmayan kişi: «ليس بالمرضي، قاله الحسن بن علي بن عمرو الزهري الحافظ.» (cümle sonuna kadar, en çok 9 kelime)
         const u = /^\s*((?:الحافظ\s+)?(?:[\u0621-\u064A]+\s+){0,8}?[\u0621-\u064A]+)\s*(?=[.،,\n[(]|$)/.exec(n.slice(p, p + 90));
         // «قاله بن مندة» (elifsiz «بن»), «قاله الحافظ صلاح الدين العلائي» (unvan ve lakapla: son kelime bilinen münekkitse o)
@@ -11339,6 +11342,24 @@ const RAPOR = (() => {
   // («• إبراهيم بن نافع المكي. (إبراهيم بن نافع الأموي. … قال أبو حاتم: لا أعرفه … قلت: فأما إبراهيم [المكي] …»). Parantezdeki ad
   // kart adından farklıysa ve parantez içinde kartın ayırıcı adıyla «أما …» (ya da adın hemen ardından «لا النكري») geliyorsa,
   // o noktaya kadarki hükümler parantezdeki öteki kişi hakkındadır.
+  // İki kişilik hüküm (denetim, 22.12.2026): «(الوليد بن عبدة … والوليد بن عنبسة مجهولان», «عن الحسن. ومتوكل بن الفضل مجهولان»: vâv ile
+  // eklenen ikinci adla birlikte kartı da kapsar. Blok başında ya da hemen öncesinde kartın adı geçiyorsa geçerlidir.
+  const CIFT = /^(?:و|ف)?(?:مجهولان|ثقتان|ضعيفان)(?![\u0621-\u064A])/;
+  // «أما محمد بن نشر الهمداني»: adın nisbesi kartınkinden farklıysa anılan başka adaştır (ilk virgül/nokta/«عن»a kadar olan ad)
+  function yabanci(ad, ntok) { const L = ad.split(/[،.,\-–]|\s(?:عن|شيخ|صاحب|وهو)(?=\s)/)[0].split(/[^\u0621-\u064A]+/).filter(t => /^ال[\u0621-\u064A]{3,}$/.test(t) && !STOP.has(t)); return L.length > 0 && !L.some(t => ntok.has(t) || ntok.has(t.slice(2))); }
+  function ciftKart(n, start, ntok) {
+    const w = n.slice(Math.max(0, start - 200), start), s2 = w.replace(/قال (?:الرازي|ابو حاتم)[^:]{0,12}:\s*$/, '');
+    if (!/(?:^|[\s.،(\[])و(?!قال|عنه|هو|روي)[\u0621-\u064A]{2,}\s+[\u0621-\u064A]/.test(s2)) return false;
+    if (/(?:رواه|رواته|رواتها|شيخان|رجلان|اثنان|اخران|فوقه|دونه|وفيه)\s*(?:ف)?$/.test(w)) return false;   // «رواه ثقتان عن بقية», «روى عنه شيخان مجهولان»: başkaları
+    const cok = x => x.split(/[^\u0621-\u064A]+/).filter(t => ntok.has(t)).length >= 2;
+    { const am = /(?:^|[\s،.:])(?:ف|و)?اما\s*:?\s*([^؛]{0,200})$/.exec(w); if (am) return am[1].split(/\sو(?=[\u0621-\u064A]+\s+(?:بن|ابن|ابو)\s)/).some(b => cok(b) && !yabanci(b, ntok)); }
+    // «شبل وعبد الرحمن مجهولان», «هو ومن روى عنه مجهولان»: hemen önceki ikilide kartın ilk adı ya da «هو»
+    { const y = n.slice(Math.max(0, start - 48), start), ism = [...ntok][0] || '\0', iki = /\sو(?!هو|قال)[\u0621-\u064A]/.test(' ' + y);
+      if (iki && (y.split(/[^\u0621-\u064A]+/).some(t => { const u = t.replace(/^و(?=\S{3})/, ''); return u === ism || u === ism + 'ا'; }) || /(?:^|\s)(?:و)?هو و/.test(y))) return true;
+      if (/(?:^|\s)ابنا\s/.test(y)) return false; }
+    // haber metni ya da senet geçmişse kartın adı hükmün hemen yakınında olmalı («وسليمان وعمر مجهولان»)
+    return start <= 200 && !/(?:حدثنا|ثنا|رسول الله|النبي|مرفوع|رفعه|حديث)/.test(n.slice(0, start)) || cok(n.slice(Math.max(0, start - 80), start));
+  }
   let paK = null, paR = null;
   function parenAdas(n, ntok) {
     if (paK && paK[0] === n && paK[1] === ntok) return paR;
@@ -11366,6 +11387,14 @@ const RAPOR = (() => {
   }
   function targetCheck(n, segStart, start, end, e, ntok, prevEnd) {
     if (prevEnd && prevEnd > segStart && prevEnd <= start && !/[.\n]/.test(n.slice(prevEnd, start))) segStart = prevEnd;
+    // Başlığa bağlı hüküm (denetim, 22.12.2026): ez-Zehebî’de madde adı özne, hüküm fâ ile yüklemdir: «• موسى بن عيسى الكوفي. عن زائدة - فصدوق»,
+    // «القاسم بن سلام … صاحب التصانيف فثقة مشهور». Söyleyen girmeden, bloğun ilk cümlelerinde fâ ile gelen tek kelimelik hüküm kartındır.
+    // «أما فلان … فثقة»: yalnız anılan ad kartınkiyse.
+    if (n[start - 1] === 'ف' && start <= 280 && /[\s\-–]/.test(n[start - 2] || ' ') && 'TCJ'.includes(e.k)) {
+      const on = n.slice(0, start - 1), am = /(?:^|[\s،.:])(?:ف|و)?اما\s*:?\s*((?:(?!اما\s)[^.]){0,120})$/.exec(on);
+      if (am ? am[1].split(/[^\u0621-\u064A]+/).filter(t => ntok.has(t)).length >= 2 && !yabanci(am[1], ntok) : !/(?:^|[\s،.])(?:و|ف)?(?:قال|قلت|يقول|ضعفه|وثقه|قاله|فان|اذا|من روي|سمعت|حدثنا|ولد|ابوه|ابنه|اخوه)(?![\u0621-\u064A])/.test(on) && !/(?:^|[.،\n]\s*)وال[\u0621-\u064A]+\s*$/.test(on)) return { t: 'implicit' };   // «والختلي فصاحب عجائب»: başkası
+    }
+    if (CIFT.test(n.slice(start, start + 12)) && ciftKart(n, start, ntok)) return { t: 'implicit' };
     { const pa = parenAdas(n, ntok); if (pa && start > pa.s && start < pa.e && !/^(?:و|ف)?(?:مجهولون|مجهولان|لا يعرفون|لا يعرفان|ضعيفان|ضعفاء|ثقات|ثقتان)/.test(n.slice(start, start + 12))) return { t: 'suspect', who: pa.who }; }   // çoğul hüküm kartı da kapsar
     // Hedef denetimi (15.11.2026): hükmün açıkça başka bir kişiye yöneldiği kalıplar
     { const pre = n.slice(Math.max(0, start - 110), start), adMi = w => { const k = w.trim().split(/\s+/).filter(x => !STOP.has(x)); return k.length >= 2 && (k.includes('بن') || k.includes('ابن') || /^(?:ابو|ابي|ابا)$/.test(k[0])) && !k.some(x => x !== 'بن' && x !== 'ابن' && ntok.has(x)); };
@@ -11514,9 +11543,10 @@ const RAPOR = (() => {
       const ist = inIst(c.start);
       if (ist && e.k !== 'I') continue;                    // ıstılah tanımının içinde
       // “bas” lafızlar: yalnız cümle başında (metin başı, nokta, iki nokta, satır başı; virgülden sonra değil)
-      if (e.bas && !(c.start === 0 || /(?:^|[:.\n؛»"\-–])\s*(?:و|ف)?$/.test(n.slice(Math.max(0, c.start - 4), c.start)))) continue;   // «موصلي، وحمصي - ثقتان» (tire, 21.12.2026)
+      const cift = CIFT.test(n.slice(c.start, c.start + 12)) && ciftKart(n, c.start, ntok);
+      if (e.bas && !cift && !(c.start === 0 || /(?:^|[:.\n؛»"\-–])\s*(?:و|ف)?$/.test(n.slice(Math.max(0, c.start - 4), c.start)))) continue;   // «موصلي، وحمصي - ثقتان» (tire, 21.12.2026)
       // “solo” lafızlar: iki nokta / virgül ile noktalama arasında tek başına durmalı
-      if (e.solo) {
+      if (e.solo && !cift) {
         const b = n.slice(Math.max(0, c.start - 4), c.start).replace(e.bukh ? /(?<=[\s،,.:])(?:و|ف)$/ : /$^/, '').slice(-3), a = n.slice(c.end, c.end + 2);   // «، ولا يصح»: Buhârî’nin kısa hükmünde bağlaç engel değildir
         const lead = /(?:^|[:،.\n\-–]\s*|^\s*)$/.test(b) || c.start === 0 || /(?:وهو|هو|كان)\s*$/.test(n.slice(Math.max(0, c.start - 6), c.start));
         const trail = /^\s*(?:[.،,؛\n([)]|$)/.test(a) || c.end >= limit;   // «مجهولان [أي هو وفلان]», «- مجهولان» (21.12.2026)
@@ -12997,7 +13027,7 @@ const RAPOR = (() => {
   /* Blok taşıma (kullanıcı kararı 21.11.2026): el-Câmi‘de yanlış râvinin altına düşmüş blok, elle düzeltme dosyasının «tasi» alanıyla
      doğru râviye (ya da birleşik maddede birden çok râviye) taşınır. Kaynak râvide blok görünür kalır, hükümleri sayılmaz ('blok-tasindi');
      hedef râvide blok, kaydın içindeki metin ve künyeyle ek blok olarak eklenir ve hedefin adlarıyla çözümlenir.
-     tasi: { "<cilt>-<sıra>-<blok>": { h: ["<cilt>-<sıra>", …], nt: gerekçe, b: { raw_text, content_start, effective } } } */
+     tasi: { "<cilt>-<sıra>-<blok>": { h: ["<cilt>-<sıra>", …], nt: gerekçe, koru: [başlangıç, … kaynakta sayılmaya devam eden hükümler], b: { raw_text, content_start, effective } } } */
   const TASI_SIRA = 90;   // taşınan blokların sırası (el-Câmi‘de en büyük blok sırası 34)
   function tasiKaydi(vol, seq, order) { return ELLE && ELLE.tasi && ELLE.tasi[vol + '-' + seq + '-' + order] || null; }
   function tasinanlariEkle(n, vol) {
@@ -13038,6 +13068,7 @@ const RAPOR = (() => {
   function elleUygula(statements, vol, seq, order, text, ids) {
     const out = elleUygula0(statements, vol, seq, order, text, ids), T = tasiKaydi(vol, seq, order);
     if (T) for (const s of out) {
+      if ((T.koru || []).includes(s.start)) continue;   // taşınan blokta tercüme sahibinin kendisine ait kalan söz («أما الذي ذهبت إليه فضعيف»; 22.12.2026)
       s.counts = false; s.flags = (s.flags || []).filter(f => f !== 'blok-tasindi').concat('blok-tasindi');
       s.reasons = (s.reasons || []).concat(((T.h || []).length ? 'Blok başka râviye taşındı (' + T.h.join(', ') + ')' : 'Blok başka bir kişiye aittir (el-Câmi‘de o kişinin ayrı kaydı yok ya da blok orada zaten var)') + (T.nt ? ': ' + T.nt : '') + '; burada sayılmaz.');
     }
