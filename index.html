@@ -6,7 +6,7 @@
 <title>Cerh-Taʿdîl · Kaynak Kontrolü</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self' https://api.github.com https://generativelanguage.googleapis.com; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="generator" content="cerh-tadil/build.py CTX 2.0.0">
-<meta name="cerh-motor" content="2742457e593bd815">
+<meta name="cerh-motor" content="8d9382b65a71c5b1">
 <style>
 /* =========================================================
    Cerh-Ta‘dîl · Kaynak Kontrolü — arayüz stilleri
@@ -9919,6 +9919,8 @@ const RAPOR = (() => {
   // İbn Hacer’in on ta‘n sebebinden “beyan edilmiş sebep” sayılanlar → müfesser cerh
   // Sebep bağlacı («لأنه», «لأن», «لأجل», «وذلك أن») ayrı kelime olmalı: «مجهولان», «عجلان», «فلان» içindeki «لان» sebep değildir (22.12.2026)
   const CAUSAL = /(?<![\u0621-\u064A])(?:و?لان(?:(?:ه|ها|هم|هما)(?![\u0621-\u064A])|(?=\s))|[وف]?لاجل(?:ه|ها|هم)?(?![\u0621-\u064A])|وذلك ان(?:ه|ها|هم|ي|ني)?(?![\u0621-\u064A]))/;
+  // «لين»den önceki söz rivayet, isnad ya da tarîk ise (cümle içinde, araya şahıs girmeden)
+  const LIN_RIVAYET = /(?:^|[\s،,(])(?:[وف]|وال|فال|ب|ال|وب)?(?:روايه|روايات|احاديث|طرق|طريق|وجه|اسانيد|اسانيدها|اسناد|اسناده|سند|سنده|مسح)(?![\u0621-\u064A])(?:(?!(?:^|\s)(?:[وف])?(?:فانه|لانه|انه|هو|شيخ|حديثه|احاديثه)(?![\u0621-\u064A]))[^.:؛\n]){0,70}$/;
   const MUFASSAR_SB = new Set(['kizb', 'tuhmet', 'fuhs', 'gaflet', 'fisk', 'vehm', 'ihtilat', 'tedlis', 'bidat', 'suhifz']);
 
   /* ---------- 3. Münekkitler ---------- */
@@ -10372,8 +10374,10 @@ const RAPOR = (() => {
   add('C', 1, 'suhifz', 'Zâbıt değil', 0.8, ['ليس بالضابط', 'لم يكن بالضابط']);
   add('C', 1, 'muhalefe', 'Garîb rivayetleri var', 0.7, ['صاحب غرائب']);
   add('C', 4, 'terk', 'Helâk olanlardan', 0.85, ['من الهلكي']);
-  add('C', 1, 'suhifz', 'Leyyin', 0.85, ['لين(?: الحديث)?', 'فيه لين'], { nt: CJ + 'ed-Dârekutnî: “leyyin” diyince metrûk ve sâkıt değil, adâletten düşürmeyen bir şeyle mecrûh râviyi kastederim. Aslı hıfz zaafıdır (I, 588–589).' });
-  add('C', 1, 'suhifz', 'Tel’în etti (leyyenehû)', 0.9, ['لينه'], { v: true });
+  // «لين» tek başına sebep bildirmez → mübhem (kullanıcı onayı 22.12.2026; aslının hıfz zaafı oluşu açıklamada kalır). Zaafın yeri yazılıysa sû-i hıfzdır.
+  add('C', 1, 'suhifz', 'Hıfzında leyn', 0.85, ['في حفظه (?:بعض )?لين', 'لين الحفظ']);
+  add('C', 1, 'mubhem', 'Leyyin', 0.85, ['لين(?: الحديث)?', 'فيه لين'], { nt: CJ + 'ed-Dârekutnî: “leyyin” diyince metrûk ve sâkıt değil, adâletten düşürmeyen bir şeyle mecrûh râviyi kastederim. Aslı hıfz zaafıdır (I, 588–589).' });
+  add('C', 1, 'mubhem', 'Tel’în etti (leyyenehû)', 0.9, ['لينه'], { v: true });
   add('C', 1, 'mubhem', 'Tenkit etti (ğamezehû)', 0.8, ['غمزه'], { v: true });
   add('C', 1, 'suhifz', 'Hıfzı kötü', 0.85, [SAYYI + ' الحفظ'], { nt: CJ + 'sû-i hıfzla vasıflananların çoğunun hadisi i‘tibâr için yazılır; nadiren terk derecesine iner (I, 602–603).' });
   add('C', 1, 'suhifz', 'Hâfız değil', 0.8, ['ليس بالحافظ'], { nt: CJ + 'İbnü’l-Kattân: “kendisinden daha hâfız olanı bulunan kimse için de söylenir”; çoğu kez sika ve sadûk râviler hakkındadır. Ebû Ahmed el-Hâkim’in “leyse bi’l-hâfız indehum”u önceki münekkitlerin sözüne bakılarak değerlendirilir (I, 589–590).' });
@@ -11723,6 +11727,16 @@ const RAPOR = (() => {
       // Hedef denetimi (15.11.2026): «وهذا عن ابن صدقة لا أعرفه إلا من رواية فلان» teferrüd beyanıdır; «وهو حديث لم يتابع عليه» hadis hakkındadır → rivâyet hükmü
       if (t.e && t.e.k === 'J' && /^لا\s+(?:[ينا]عرف|[ين]علم)(?:ه|ها)?$/.test(n.slice(t.c.start, t.c.end).trim()) && /^\s+الا\s+(?:من\s+)?(?:روايه|حديث|هذا الوجه|طريق|هذا الطريق|جهه|بهذا)/.test(n.slice(t.c.end, t.c.end + 22))) t.e = Object.assign({}, t.e, { k: 'R' });
       if (t.e && t.e.k === 'C' && /^(?:لم|لا)\s+يتابع\s+علي(?:ه|ها)$/.test(n.slice(t.c.start, t.c.end).trim()) && /(?:^|[\s،.])(?:و|ف)?(?:هو|هذا)\s+حديث\s+$/.test(n.slice(Math.max(0, t.c.start - 18), t.c.start))) t.e = Object.assign({}, t.e, { k: 'R' });
+      // «لين» konunun rivayetleri ya da başka bir isnad hakkındaysa («والرواية في هذا الباب فيها لين», «روي من غير هذا الوجه بإسناد لين») rivâyet
+      // hükmüdür; «جرح لين» cerhin zayıflığı, «لين القول / الجانب» huy ya da üslup bilgisidir, cerh değildir (kullanıcı onayı 22.12.2026)
+      if (t.e && t.e.k === 'C' && /^(?:فيه\s+)?لينه?$/.test(n.slice(t.c.start, t.c.end).trim())) {
+        const on = n.slice(Math.max(0, t.c.start - 90), t.c.start);
+        if (/(?:^|\s)جرح\s+$/.test(on) || /^\s+(?:القول|الجانب)(?![\u0621-\u064A])/.test(n.slice(t.c.end, t.c.end + 12))) continue;
+        // yalın «لين»in hemen önünde şahıs adı bulunmamalı («لا يرويه غير حفص، وحفص لين», «كتبناه مع لين ياسين» şahıs hakkındadır)
+        const yer = /^(?:فيه|لينه)/.test(n.slice(t.c.start, t.c.end).trim()) || /(?:^|\s)(?:[وف]?في(?:ها|ه|هما)|ايضا|(?:ب|ال|وال)?(?:وجه|اسناد|سند|طريق)|(?:و|في )?(?:اسناده|سنده)|بعضها|و|مقال و)[،,]?\s*$/.test(on);
+        if (yer && LIN_RIVAYET.test(on) &&   // «لينه القطان» fiildir
+            !/ه$/.test(text.slice(map[t.c.start], map[t.c.end]).replace(/[^\u0621-\u064A]+$/, ''))) t.e = Object.assign({}, t.e, { k: 'R' });
+      }
       const { c, e } = t;
       // Tek kelimelik lafız bir adın parçasıysa («عبد الله بن مغفل», «علي بن المحسن بن متروك», «أبو لينة») hüküm değildir (12.11.2026).
       // «كذاب ابن كذاب» ve «ثقة ابن ثقة» türü babaya yönelik hükümler hariç.
@@ -13043,6 +13057,13 @@ const RAPOR = (() => {
     st.grade = k === 'K' ? 'Karma · ta‘dîl ' + (CTX.TLEVEL[Math.floor(st.tMax)] || '') + ' + ' + st.sebebs.map(x => CTX.SEBEB[x] || x).join(', ')
       : T ? 'Ta‘dîl · ' + (CTX.TLEVEL[Math.floor(st.tMax)] || '') : C ? 'Cerh · ' + (CTX.CLEVEL[st.cMax] || '') + (st.sebebs.length ? ' · ' + st.sebebs.map(x => CTX.SEBEB[x] || x).join(', ') : '') : st.type;
   }
+  // mf: cerhin niteliği (müfesser / kısmen / mübhem) metinde yazılı sebebe göre; tür ve mertebe değişmez (22.12.2026).
+  // sb varsa «mubhem»in yerine geçer; sebebin listede karşılığı yoksa (ör. rivayete karşılık ücret alması) yalnız nitelik yazılır, gerekçe nt’dedir.
+  function elleSebep(st, sb, mf) {
+    const yeni = (st.sebebs || []).filter(x => x !== 'mubhem').concat(sb || []).filter((x, i, L) => L.indexOf(x) === i), ad = L => L.map(x => CTX.SEBEB[x] || x).join(', ');
+    const eski = ad(st.sebebs || []); if (eski && st.grade && st.grade.endsWith(eski)) st.grade = st.grade.slice(0, -eski.length).replace(/ [·+] $/, yeni.length ? '$&' : '') + ad(yeni);
+    st.sebebs = yeni; st.mufassar = mf;
+  }
   function elleMunekkit(st, cr) { const C = CTX.critic(cr); st.critic = cr; st.critic_info = C ? { tr: C.tr, death: C.death, approach: C.approach, note: C.note, group: C.group, shii: !!C.shii } : null; st.critic_ambiguous = false; }
   // statements: CTX.analyze çıktısı (bloğun metniyle); vol, seq: râvi; order: blok sırası; text: çözümlenen metin
   /* Blok taşıma (kullanıcı kararı 21.11.2026): el-Câmi‘de yanlış râvinin altına düşmüş blok, elle düzeltme dosyasının «tasi» alanıyla
@@ -13136,6 +13157,7 @@ const RAPOR = (() => {
         else if (x.cw) { s.critic = ''; s.critic_info = null; s.critic_written = x.cw; s.critic_ambiguous = false; }   // listede olmayan söz sahibi
         if ((x.cr || x.cw || x.bos === undefined && x.amb === false) && s.basis === 'belirsiz') s.basis = 'elle';   // söz sahibi okunarak belirlendi: “belirsiz” dayanağı kalkar
         if (x.k) elleTur(s, x.k, x.lv, x.sb);
+        if (x.mf) elleSebep(s, x.sb, x.mf);
         // el-İktifâ (kullanıcı onayı 23.10.2026): kaynak müellifi, kayıt türü, nispet gerekçesi ve güven ayrı alanlarda
         if (x.kaynak === 'iktifa') { s.kaynak_muellifi = x.km || ''; s.kayit_turu = x.kt || ''; s.nispet_gerekce = x.nt || ''; s.nispet_guven = x.gv || ''; }
         const kalanBelirsiz = x.kaynak && !x.cr && !x.cw && !x.bos;
