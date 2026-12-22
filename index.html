@@ -1457,16 +1457,17 @@ tr.mf-on td { background: color-mix(in srgb, #c0392b 6%, transparent); }
   .shamila-panel {padding:10px 11px}
 }
 /* CK rivayetleri: süzgeç düğmeleri ve açılır pencere (21.12.2026) */
-.ckf-sira { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 14px; align-items: center; }
-.ckf { position: relative; flex: 1 1 165px; max-width: 250px; min-width: 0; display: flex; align-items: center; border: 1px solid var(--line-2); border-radius: 10px; background: var(--paper); }
+.ckf-sira { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 12px; align-items: center; }
+.ckf { position: relative; flex: 1 1 185px; min-width: 0; display: flex; align-items: center; border: 1px solid var(--line-2); border-radius: 8px; background: var(--paper); }
 .ckf:hover { border-color: var(--ink-3); }
 .ckf.dolu { border-color: var(--accent-2); background: var(--accent-soft); }
 .ckf.acik { border-color: var(--accent); }
-.ckf-b { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: stretch; gap: 1px; padding: 6px 28px 6px 12px; border: 0; background: transparent; text-align: left; cursor: pointer; color: var(--ink); border-radius: 10px; }
-.ckf-ad { font-size: calc(11px * var(--yb)); color: var(--ink-3); }
-.ckf-v { font-size: calc(13.5px * var(--yb)); line-height: 1.5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; }
-.ckf-ok { position: absolute; right: 11px; color: var(--ink-3); font-size: 11px; pointer-events: none; }
-.ckf-x { position: absolute; right: 4px; width: 24px; height: 24px; border: 0; border-radius: 6px; background: transparent; color: var(--accent); font-size: 11px; cursor: pointer; }
+.ckf-b { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; height: 32px; padding: 0 26px 0 11px; border: 0; background: transparent; text-align: left; cursor: pointer; color: var(--ink); border-radius: 8px; }
+.ckf-ad { flex: none; font-size: calc(12px * var(--yb)); color: var(--ink-3); }
+.ckf-v { min-width: 0; font-size: calc(13px * var(--yb)); line-height: 30px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right; }
+.ckf-v.ar { font-size: calc(16px * var(--yb)); }
+.ckf-ok { position: absolute; right: 10px; color: var(--ink-3); font-size: 11px; pointer-events: none; }
+.ckf-x { position: absolute; right: 2px; width: 24px; height: 24px; border: 0; border-radius: 6px; background: transparent; color: var(--accent); font-size: 11px; cursor: pointer; }
 .ckf-x:hover { background: var(--paper); }
 .ckf-tem { flex: none; }
 .ckf-pop { position: absolute; left: -1px; top: calc(100% + 6px); z-index: 30; width: 330px; max-width: calc(100vw - 40px); background: var(--paper); border: 1px solid var(--line-2); border-radius: 12px; box-shadow: var(--shadow-lg); overflow: hidden; }
@@ -3779,7 +3780,7 @@ function ckrListe(D, st, k) {
 }
 function ckrAlan(D, st, k) {
   const v = st[k], acik = st.ac === k, sb = (x, ad) => '<button data-ckrsira="' + x + '" class="' + ((st.sira || 'sayi') === x ? 'on' : '') + '" aria-pressed="' + ((st.sira || 'sayi') === x) + '">' + ad + '</button>';
-  return '<div class="ckf' + (v ? ' dolu' : '') + (acik ? ' acik' : '') + '" data-ckf="' + k + '"><button class="ckf-b" data-ckrac="' + k + '" aria-expanded="' + acik + '" aria-haspopup="true"><span class="ckf-ad">' + CKR_AD[k] + '</span><span class="ckf-v' + (v ? ' ar" dir="rtl"' : '"') + '>' + (v ? esc(ckrEtiket(D, k, String(v))) : 'Tümü') + '</span></button>' +
+  return '<div class="ckf' + (v ? ' dolu' : '') + (acik ? ' acik' : '') + '" data-ckf="' + k + '"><button class="ckf-b" data-ckrac="' + k + '" aria-expanded="' + acik + '" aria-haspopup="true"><span class="ckf-ad">' + CKR_AD[k] + '</span><span class="ckf-v' + (v ? ' ar" dir="rtl" title="' + esc(ckrEtiket(D, k, String(v))) + '"' : '"') + '>' + (v ? esc(ckrEtiket(D, k, String(v))) : 'Tümü') + '</span></button>' +
     (v ? '<button class="ckf-x" data-ckrsil="' + k + '" aria-label="' + CKR_AD[k] + ' süzgecini kaldır" title="Süzgeci kaldır">✕</button>' : '<span class="ckf-ok" aria-hidden="true">▾</span>') +
     (acik ? '<div class="ckf-pop"><div class="ckf-ust"><input class="field sm" data-ckrara="' + k + '" value="' + esc(st.q || '') + '" placeholder="' + CKR_AD[k] + ' ara…" aria-label="' + CKR_AD[k] + ' ara" autocomplete="off" dir="auto"><span class="seg">' + sb('sayi', 'Sayı') + sb('alfa', 'Alfabe') + '</span></div><div class="ckf-l">' + ckrListe(D, st, k) + '</div></div>' : '') + '</div>';
 }
