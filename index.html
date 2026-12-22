@@ -6,7 +6,7 @@
 <title>Cerh-Taʿdîl · Kaynak Kontrolü</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self' https://api.github.com https://generativelanguage.googleapis.com; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="generator" content="cerh-tadil/build.py CTX 2.0.0">
-<meta name="cerh-motor" content="37bf0f8d326f9eaa">
+<meta name="cerh-motor" content="1a04cefb88ab19b6">
 <style>
 /* =========================================================
    Cerh-Ta‘dîl · Kaynak Kontrolü — arayüz stilleri
@@ -10078,7 +10078,7 @@ const RAPOR = (() => {
     ['ابن الأبار', 'İbnü’l-Ebbâr', 658, '', ['ابن الابار'], ''],
     ['المفضل بن غسان الغلابي', 'el-Mufaddal b. Gassân el-Ğallâbî', 246, '', ['المفضل بن غسان الغلابي', 'المفضل بن غسان', 'المفضل الغلابي'], 'Târîh’i büyük ölçüde İbn Maîn’den nakildir.'],
     ['ابن شاقلا', 'İbn Şâkilâ (Ebû İshâk İbrâhîm b. Ahmed)', 369, '', ['ابن شاقلا', 'ابراهيم بن احمد بن شاقلا', 'ابو اسحاق بن شاقلا'], 'Hanbelî fakihi; Ta‘lîkâtü’d-Dârekutnî’deki «يقول إبراهيم بن أحمد» hâşiyelerinin sahibi (kullanıcı onayı, 16.11.2026). Yalın «إبراهيم بن أحمد» yalnız o eserde bağlanır.'],
-    ['أبو نعيم الفضل بن دكين', 'Ebû Nuaym el-Fazl b. Dükeyn', 219, '', ['الفضل بن دكين', 'ابو نعيم الفضل بن دكين', 'ابو نعيم الملائي'], 'Yalın «أبو نعيم» bağlanmaz (el-Isfahânî ile karışır).'],
+    ['أبو نعيم الفضل بن دكين', 'Ebû Nuaym el-Fazl b. Dükeyn', 219, '', ['الفضل بن دكين', 'ابو نعيم الفضل بن دكين', 'ابو نعيم الملائي', 'ابو نعيم الكوفي', 'ابو نعيم الفضل'], 'Yalın «أبو نعيم» bağlanmaz (el-Isfahânî ile karışır).'],
     ['مالك بن أنس', 'Mâlik b. Enes', 179, '', ['مالك بن انس', 'الامام مالك'], 'Yalın «مالك» bağlanmaz (Mâlik b. Dînâr, Ebû Mâlik … ile karışır). Rivayet ettiği râvi sika sayılır; “leyse bi-sika”sı bazen sadûk ve i‘tibâr ehli içindir (sitede −1) (Cüdey‘, Tahrîr I, 223, 623–624).'],
     // 22.10.2026: iç denetimde “münekkit listede yok” çıkan, kimliği açık söz sahipleri
     ['عبدان الأهوازي', 'Abdân el-Ahvâzî (Abdullah b. Ahmed b. Mûsâ)', 306, '', ['عبدان الاهوازي', 'عبدان بن احمد', 'عبدان'], 'İbn Adî’nin hocası; el-Kâmil’de sık nakledilir.'],
@@ -10547,6 +10547,8 @@ const RAPOR = (() => {
   add('C', 4, 'tuhmet', 'Mevzû rivayetler nakletti', 0.8, ['(?:روي|يروي) (?:عن:? (?:\\S+ ){0,7}?)?الموضوعات', '(?:روي|يروي) (?:عن (?:\\S+ ){0,6}?)?اشياء موضوعه', 'اشياء موضوعه']);
   add('C', 4, 'tuhmet', 'Belâyâsı var (vaz‘a kinaye)', 0.6, ['(?:و)?من بلاياه', 'له بلايا', 'كلاهما له بلايا', 'له طامات'], { nt: 'Burhâneddin el-Halebî: “belâyâ” vaz‘a kinayedir (Tenzîhü’ş-şerîa’da nakledildiği üzere).' });
   add('C', 4, 'fisk', 'Fısk (olay)', 0.45, ['يا فاسق', 'فاسق']);
+  add('C', 4, 'fisk', 'Fısk', 0.85, ['(?<!(?:كمن|من) )كان فاسقا']);   // «كان فاسقا» (Cümey‘ b. Abdurrahman; denetim, 21.12.2026)
+  add('C', 4, 'fisk', 'Tefsîk', 0.85, ['(?<!(?:يقتضي|يوجب|لكن|ولكن) )فسقه(?! ظاهر| القرا)'], { v: true });
   add('C', 4, 'fisk', 'Fısk (dinî zaaf)', 0.75, ['تارك (?:الجمعات|الجمعه|الصلاه|الصلوات)', 'ب?رقه (?:الدين|دينه)', 'رقيق الدين', 'عشار']);
   add('C', 2, 'gaflet', 'Gaflet', 0.8, ['(?:كان )?فيه غفله', 'مغفلا?', 'كثير الغفله']);
   add('C', 2, 'mubhem', 'Rivayette makbul değil', 0.8, ['لم يكن (?:محمودا|بمحمود)(?: في الروايه)?', 'ليس بمحمود', 'لم يكن يعتمد عليه', 'ليس (?:حديثه )?بالقا' + HMZ + 'م']);
@@ -11382,6 +11384,8 @@ const RAPOR = (() => {
       // «حدث عنه أبو بكر وعثمان … وغيرهم من ثقات الناس»: lafız sayılan talebeler hakkındadır
       if (/(?:وغيرهم|وغيرهما|وجماعه|واخرون|واخرين)\s+$/.test(pre.slice(-12)) && /^من\s/.test(n.slice(start, start + 4))) return { t: 'suspect', who: 'غيرهم' };
     }
+    // «أبوه مختلف في صحبته، وأما هو فلا أعرف حاله»: söz tercüme sahibine döner (denetim, 21.12.2026)
+    if (/(?:^|[\s،.])(?:و|ف)?اما\s+هو\s*[،,]?\s*ف$/.test(n.slice(Math.max(0, start - 14), start))) return { t: 'implicit' };
     // Hükmün öznesi: kişinin kendisi mi (açık/örtük), başka biri mi (şüpheli)?
     let from = Math.max(segStart, start - 60);
     let tail = n.slice(from, start);
@@ -11404,7 +11408,7 @@ const RAPOR = (() => {
     if (toks.some(t => ntok.has(t))) return { t: 'explicit' };
     // Hükümden önce sorulan kişi: “ما تقول في X؟” / “سألته عن X”
     const qb = n.slice(Math.max(0, start - 140), start);
-    const qs = [...qb.matchAll(/(?:ما تقول في|ما قولك في|سالته عن|سالت \S+ عن|سيل عن|سئل عن|ذكرت له)\s+([\u0621-\u064A]+)/g)];
+    const qs = [...qb.matchAll(/(?:ما تقول في|ما قولك في|سالته عن|سالت \S+ عن|سيل عن|سئل عن|ذكرت له)\s+(?:(?:ابي|ابو|ابا|ابن)\s+(?!(?:ف|و)?قال|عن\s))?([\u0621-\u064A]+)/g)];   // künyede ayırt edici kelime alınır («عن أبي المهزم»)
     if (qs.length) { const w = qs[qs.length - 1][1]; if (!ntok.has(w) && !/^(?:ه|هذا|ذلك|حديث)/.test(w)) return { t: 'suspect', who: w }; }
     for (let i = 0; i < toks.length; i++) {
       const t = toks[i];
@@ -11810,7 +11814,15 @@ const RAPOR = (() => {
           if (t.flags.includes('soru-teyit')) { const ln = lastNamed(mk.pos, sc.ps); if (ln) { res.critics = ln.names; res.basis = 'bağlam'; } }
           else { res.basis = 'belirsiz'; t.flags.push('söz-sahibi-belirsiz'); }
         } else if (mk && mk.type === 'isnad') {
-          res.basis = 'belirsiz'; t.flags.push('isnad-içi'); t.reasons.push('Senedli bir haberin içinde; söz sahibi belirtilmemiş.');
+          // «قال ابن عدي: حدثنا به ابن ناجية … به وصالح ليس بالمعروف», «قال مسلمة: أخبرنا عنه علان وله أحاديث مناكير»: rivayet sîgası münekkidin
+          // kendi sözünün içindedir, vâv ile gelen değerlendirme yine onundur (araya başka söyleyen girmemişse; denetim, 21.12.2026)
+          const ks = [...markers].reverse().find(x => x.end <= mk.pos && x.pos >= sc.ps && x.type !== 'isnad' && x.type !== 'post'), ara = n.slice(mk.end, c.start);
+          // iki halkalı senette («ثنا عمرو بن علي، حدثني عبدربه، وأثنى عليه خيرا») değerlendiren son nakleden olabilir: yalnız tercüme sahibinin adıyla açılan cümle alınır
+          const halka = (n.slice(ks ? ks.end : mk.pos, c.start).match(/(?:حدثنا|حدثني|اخبرنا|اخبرني|ثنا)(?![\u0621-\u064A])/g) || []).length, vav = /(?:^|\s)و([\u0621-\u064A]+)\s*$/.exec(ara);
+          const kendi = ks && (halka < 2 || (vav && ntok.has(vav[1]))) && ks.type === 'named' && ks.verb === 'قال' && ks.names.every(x => x.canon) && /:\s*$/.test(n.slice(ks.pos, ks.end)) && mk.pos - ks.end <= 130 && ara.length <= 130 &&
+            /(?:^|[\s،,.\-–])و(?!قال|حدث|اخبر|عن\s|ابو\s|ابن\s|ثنا)/.test(ara) && !/(?:^|[\s،,])(?:و|ف)?(?:قال|قالا|قالوا|يقول|سمعت|سالت)(?![\u0621-\u064A])/.test(ara);
+          if (kendi) { res.critics = ks.names; res.basis = 'işaret'; t.reasons.push('Rivayet sîgası «قال ' + ks.names[0].written + ':» sözünün içinde; vâv ile gelen değerlendirme onundur.'); }
+          else { res.basis = 'belirsiz'; t.flags.push('isnad-içi'); t.reasons.push('Senedli bir haberin içinde; söz sahibi belirtilmemiş.'); }
         } else {
           // Atıfsız: eser müellifinin kendi hükmü (veya eser geleneği)
           // Kullanıcı kararı (22.10.2026): atıfsız “mechûl” Zehebî’nin kendi sözüdür; râvinin başka bir kaydında Ebû Hâtim’e
@@ -11848,7 +11860,7 @@ const RAPOR = (() => {
       // (İbn Adî’nin üslûbu); önceki haberin söz sahibine ya da belirsize yazılmaz. «قال: أرجو …» (cevap) bu kurala girmez.
       if (defaultCanon === 'ابن عدي' && !(res.critics.length === 1 && res.critics[0].canon === 'ابن عدي')) {
         const pre = n.slice(Math.max(0, c.start - 16), c.start), ph = n.slice(c.start, c.end);
-        if (/(?:^|\s)(?:وارجو|فارجو|فاني ارجو|واني ارجو)(?: انه| ان)?\s*$/.test(pre) || (/^ارجو ان/.test(ph) && /(?:^|\s)(?:و|ف|فاني |واني )$/.test(pre))) {
+        if (/(?:^|\s)(?:وارجو|فارجو|فاني ارجو|واني ارجو)(?: انه| ان)?\s*$/.test(pre) || /(?:^|\s)وارجو ان\s+[\u0621-\u064A]{3,}\s+$/.test(n.slice(Math.max(0, c.start - 26), c.start)) || (/^ارجو ان/.test(ph) && /(?:^|\s)(?:و|ف|فاني |واني )$/.test(pre))) {
           res.critics = [{ canon: 'ابن عدي', written: '' }]; res.basis = 'müellif';
           t.flags = t.flags.filter(f => f !== 'söz-sahibi-belirsiz' && f !== 'isnad-içi' && f !== 'fiil-oznesi' && !/^anon:/.test(f)); t.flags.push('muellif-uslubu');
           t.reasons.push('«وأرجو أنه …»: İbn Adî’nin tercüme sonundaki kendi değerlendirmesi.');
