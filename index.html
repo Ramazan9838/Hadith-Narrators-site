@@ -6,7 +6,7 @@
 <title>Cerh-Taʿdîl · Kaynak Kontrolü</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self' https://api.github.com https://generativelanguage.googleapis.com; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="generator" content="cerh-tadil/build.py CTX 2.0.0">
-<meta name="cerh-motor" content="8c6d08d4ba565a79">
+<meta name="cerh-motor" content="2742457e593bd815">
 <style>
 /* =========================================================
    Cerh-Ta‘dîl · Kaynak Kontrolü — arayüz stilleri
@@ -9917,6 +9917,8 @@ const RAPOR = (() => {
     tabaka: 'Tabaka sınıflandırması', biyografi: 'Biyografi / tarih bilgisi'
   };
   // İbn Hacer’in on ta‘n sebebinden “beyan edilmiş sebep” sayılanlar → müfesser cerh
+  // Sebep bağlacı («لأنه», «لأن», «لأجل», «وذلك أن») ayrı kelime olmalı: «مجهولان», «عجلان», «فلان» içindeki «لان» sebep değildir (22.12.2026)
+  const CAUSAL = /(?<![\u0621-\u064A])(?:و?لان(?:(?:ه|ها|هم|هما)(?![\u0621-\u064A])|(?=\s))|[وف]?لاجل(?:ه|ها|هم)?(?![\u0621-\u064A])|وذلك ان(?:ه|ها|هم|ي|ني)?(?![\u0621-\u064A]))/;
   const MUFASSAR_SB = new Set(['kizb', 'tuhmet', 'fuhs', 'gaflet', 'fisk', 'vehm', 'ihtilat', 'tedlis', 'bidat', 'suhifz']);
 
   /* ---------- 3. Münekkitler ---------- */
@@ -12067,7 +12069,7 @@ const RAPOR = (() => {
       // Müfesser / mübhem
       const cSebebs = items.filter(x => 'CJK'.includes(ek(x))).map(x => x.e.sb);
       const ctxS = sentenceStart(n, st.start), ctxE = sentenceEnd(n, st.end);
-      const causal = /لانه|لان |لاجل|وذلك ان/.test(n.slice(st.start, Math.min(ctxE, st.end + 60)));
+      const causal = CAUSAL.test(n.slice(Math.max(0, st.start - 1), Math.min(ctxE, st.end + 60)));
       const mufassar = hasC ? (cSebebs.some(s => MUFASSAR_SB.has(s)) || causal ? 'müfesser' : cSebebs.includes('muhalefe') ? 'kısmen' : 'mübhem') : '';
 
       for (const cr0 of critics) {
