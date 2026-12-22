@@ -4220,7 +4220,10 @@ function denetimVeri() {
 function denetimKey(s) {
   let o = s.b.block_order;
   if (!o && s.archPkg) { const p = PKGS.find(x => x.id === s.archPkg); o = p && p.kind === 'snapshot' ? SNAPO[s.b.id] : s.b.id % 100; }
-  return o ? (s.implicit ? 'z' : '') + o + ':' + s.start + ':' + s.end + ':' + (s.critic || s.critic_written || '-') : '';
+  if (!o) return '';
+  // Hafif özetteki hükümde başlangıç–bitiş alanı yoktur; yer hükmün kimliğinden (uid: z?blok:başlangıç:bitiş:münekkit) okunur (22.12.2026)
+  const u = s.start == null ? /^(z?)\d+:(\d+):(\d+):/.exec(s.uid || '') : null;
+  return (u ? u[1] : s.implicit ? 'z' : '') + o + ':' + (u ? u[2] + ':' + u[3] : s.start + ':' + s.end) + ':' + (s.critic || s.critic_written || '-');
 }
 const stVol = s => s.archPkg ? volOfPkg(s.archPkg) : disCilt(s.n);
 function denetimDurumu(s) {
@@ -7028,8 +7031,9 @@ function chunkSums(p) {
   if (L.sig !== corpusSig(p)) { SUMC.set(p.id, { L, m: null }); return null; }
   const R = revOf(p), by = new Map();
   const push = s => { let l = by.get(s.seq); if (!l) by.set(s.seq, l = []); l.push(s); };
-  for (const a of L.sts) { const s = { uid: a[0], seq: a[1], critic: a[2], critic_written: a[13] || a[2] || '', kind: a[3], severity: a[4], tMax: a[5], cMax: a[6], counts: !!a[7], flags: a[8], mufassar: a[9], sebebs: a[10], phrase: a[11], terms: a[12].map(id => ({ id })), _R: R }; applyFix(s); push(s); }
-  for (const row of L.rows) for (const h of hhAyikla(by.get(row[0]) || [], hhSts(p.vol, row[0], { id: nidOf(p, row[0]), source_sequence: row[0], effective: { canonical_name: row[2] } }, p.id))) push(Object.assign({}, h, { seq: row[0] }));   // HH hükümleri (ayıklanmış)
+  const nn = new Map(L.rows.map(r => [r[0], { id: nidOf(p, r[0]), source_sequence: r[0], effective: { canonical_name: r[2] } }]));   // n, b, archPkg: HH esas kuralı hükmün yerini bunlarla bulur
+  for (const a of L.sts) { const s = { uid: a[0], origin: 'CTX', seq: a[1], n: nn.get(a[1]), archPkg: p.id, b: { id: a[17], block_order: 0 }, question: !!a[14], critic: a[2], critic_written: a[13] || a[2] || '', kind: a[3], severity: a[4], tMax: a[5], cMax: a[6], counts: !!a[7], flags: a[8], mufassar: a[9], sebebs: a[10], phrase: a[11], terms: a[12].map(id => ({ id })), _R: R }; applyFix(s); push(s); }
+  for (const row of L.rows) for (const h of hhAyikla(by.get(row[0]) || [], hhSts(p.vol, row[0], nn.get(row[0]), p.id))) push(Object.assign({}, h, { seq: row[0] }));   // HH hükümleri (ayıklanmış)
   for (const a of R.added) {
     const r = IDXNID.get(nidOfBlock(p, a.block_id)); if (!r || r.p.id !== p.id) continue;
     const sev = Number(a.sev || 0);
