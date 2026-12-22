@@ -6,7 +6,7 @@
 <title>Cerh-Taʿdîl · Kaynak Kontrolü</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self' https://api.github.com https://generativelanguage.googleapis.com; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="generator" content="cerh-tadil/build.py CTX 2.0.0">
-<meta name="cerh-motor" content="1a04cefb88ab19b6">
+<meta name="cerh-motor" content="e6f3bca8d213b65b">
 <style>
 /* =========================================================
    Cerh-Ta‘dîl · Kaynak Kontrolü — arayüz stilleri
@@ -2376,13 +2376,14 @@ function rebuildPkgs() {
 // VRANGE: cilt → [ilk, son+1] dizin aralığı (dilimler cilt sırasıyla dizildiğinden her cilt bitişiktir)
 let IDX = [], IDXSEQ = new Map(), IDXNID = new Map(), VRANGE = new Map();
 function rebuildIndex() {
-  const out = [];
+  const out = [], devam = [];   // devam: bölünmüş başlığın boş numarası → dolu madde (ctparse BOLUNMUS)
   for (const p of PKGS) {
     if (p.kind === 'snapshot') for (const n of Object.values(SNAP0.narrators).sort((a, b) => a.source_sequence - b.source_sequence)) out.push({ p, vol: p.vol, seq: n.source_sequence, nid: n.id, name: n.effective.canonical_name, w: n.warnings.length + n.unclassified.length + n.orphan_sections.length });
     else if (p.kind === 'hh') for (const r of p.rows) out.push({ p, vol: HHV, seq: hhSeq(r[0]), nid: HNID0 + r[0], name: r[1] || ('HH #' + r[0]), w: 0 });
     else {
       const e = VOLS[p.vol].sc.entries, Y = CTKR.yeniKayitlar().filter(y => y.vol === p.vol);   // eklenen râvi kayıtları (duzeltme.json «yeni», 21.11.2026)
       for (let i = p.i0; i < p.i1; i++) {
+        if (e[i].devam) { devam.push([p.vol, e[i].seq, e[i].devam]); continue; }
         out.push({ p, vol: p.vol, seq: e[i].seq, nid: p.vol * 100000 + e[i].seq, name: e[i].name, w: e[i].orphans.length + (e[i].name ? 0 : 1) });
         for (const y of Y) if (y.yer === p.vol + '-' + e[i].seq) out.push({ p, vol: p.vol, seq: y.seq, nid: p.vol * 100000 + y.seq, name: y.ad, w: 0, yeni: true });
       }
@@ -2390,6 +2391,7 @@ function rebuildIndex() {
   }
   out.forEach((r, i) => { r.i = i; });
   IDX = out; IDXSEQ = new Map(out.map(r => [r.seq, r])); IDXNID = new Map(out.map(r => [r.nid, r]));
+  for (const [v, bos, dolu] of devam) { const r = IDXSEQ.get(dolu); if (r) { IDXSEQ.set(bos, r); IDXNID.set(v * 100000 + bos, r); } }   // boş numara aranınca dolu madde açılır
   VRANGE = new Map(); for (const r of out) { const g = VRANGE.get(r.vol); if (g) g[1] = r.i + 1; else VRANGE.set(r.vol, [r.i, r.i + 1]); }
 }
 /* Râvi listesinin cildi (üst çubuktaki eser düğmesi: “Tümü” ya da “Cilt N”). Seçilen cilt saklanmaz: daraltma açıkken
@@ -12269,6 +12271,11 @@ const RAPOR = (() => {
 
   /* ---------- 1. Tarama: sayfalar ve madde başlıkları ---------- */
   const UNNUMBERED_BASE = 20000;
+  // cilt → [boş madde, dolu madde, tür]; tür yoksa iki satır birleşir; 'ayni': iki kez basılmış aynı başlık;
+  // 'ad': «الغالب» (el-Ukaylî’nin «الغالب على حديثه الوهم» sözü başlık sanılmış; blokları elle 13790’a taşındı)
+  const BOLUNMUS = { 4: [[3126, 3127]], 10: [[9335, 9336]], 12: [[10497, 10498, 'ayni'], [10810, 10811]],
+    16: [[13558, 13559], [13670, 13671], [13719, 13720], [13791, 13790, 'ad'], [13867, 13868], [13911, 13912], [13987, 13988]],
+    17: [[14424, 14425], [14593, 14594], [14624, 14625]] };
   function scan(html, opts) {
     opts = opts || {};
     const pages = []; const re = /<div class=["']PageText["']>/g; let m; const st = [];
@@ -12346,6 +12353,14 @@ const RAPOR = (() => {
         cur.orphans = cur.orphans.filter(o => o.start < at); cur.end = at;
         entries.splice(i + 1, 0, ne); recovered.push(s); i++;
       }
+    }
+    // Bölünmüş başlıklar (22.12.2026): kaynakta iki satıra bölünen (ya da iki kez basılan) başlığın her satırına ayrı madde numarası
+    // verilmiş; ilk numaranın altı boştur. Dolu madde tam adı alır, boş madde ona bağlanır («devam»: listede ayrı gösterilmez,
+    // numarası aranınca dolu maddeye gidilir). Numaralar ve blok kimlikleri değişmez.
+    for (const [ilk, dolu, tur] of BOLUNMUS[volume] || []) {
+      const a = entries.find(e => e.seq === ilk), b = entries.find(e => e.seq === dolu); if (!a || !b) continue;
+      if (tur === 'ad') a.name = b.name; else if (tur !== 'ayni') b.name = a.name.replace(/[\s.،]+$/, '') + ' ' + b.name;
+      a.devam = dolu; b.bolunmus = ilk;
     }
     // Numarasız maddeler (◆ başlıklı; kullanıcı kararı 13.11.2026, çapraz denetim 3 · MC2): altında kaynak bloğu (•) bulunan
     // numarasız başlık ayrı bir râvi maddesidir (ör. «حبيب بن أبي حبيب كاتب مالك»). Kaynakta numarası olmadığı için sıra
@@ -12445,7 +12460,8 @@ const RAPOR = (() => {
         footnotes.push({ id: footnotes.length + 1, page_id: pageAt(sc.pages, en.start + m.index), marker: mk ? digits(mk[1]) : '', source_start: en.start + m.index, source_end: en.start + m.index + m[0].length, raw_html: m[0], raw_text: toText(m[0], true, true) });
       }
       const orphans = en.orphans.map((o, k) => ({ id: k + 1, previous_sequence: en.seq, title: o.title, page: pageAt(sc.pages, o.start), source_start: o.start, source_end: o.end, raw_html: html.slice(o.start, o.end), raw_text: toText(html.slice(o.start, o.end), true, true) }));
-      if (!blocks.length) warnings.push('Kaynak bloğu bulunamadı.');
+      if (en.devam) warnings.push('Bölünmüş başlık: bu râvinin bilgileri #' + en.devam + ' numaralı maddededir.');
+      else if (!blocks.length) warnings.push('Kaynak bloğu bulunamadı.');
       if (!en.name) warnings.push('Başlıkta râvi adı yok: kaynakta numara tek başına duruyor.');
       const variants = [...new Set(blocks.map(b => b.effective.source_narrator_name).filter(Boolean))];
       const ident = { canonical_name: en.name, kunyah: '', nisbah: '', locality: '', death_date: '', sect_affiliation: '', notes: '', name_variants: variants, teachers: [], students: [] };
